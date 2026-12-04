@@ -23,9 +23,9 @@ Gagal:
 |---|---|---|---|
 | GET | `/health` | publik | sudah ada |
 | POST | `/api/v1/auth/login` | publik | rencana |
-| POST | `/api/v1/orders` | publik | rencana |
-| GET | `/api/v1/orders` | admin | rencana |
-| PATCH | `/api/v1/orders/:id/status` | admin | rencana |
+| POST | `/api/v1/orders` | publik | sudah ada |
+| GET | `/api/v1/orders` | admin | sudah ada |
+| PATCH | `/api/v1/orders/:id/status` | admin | sudah ada |
 | POST | `/api/v1/chat` | publik | rencana |
 
 ## Pesanan
@@ -42,8 +42,16 @@ Gagal:
 }
 ```
 
+Balasan sukses `201`, `data` berisi isian di atas ditambah `id`, `status`, dan
+`createdAt`. Kegagalan: `400 VALIDATION_ERROR` (rincian di `error.fields`),
+`422 SAME_DAY_CLOSED`, `503 DATABASE_UNAVAILABLE`.
+
+Endpoint admin sementara memakai header `Authorization: Bearer <ADMIN_TOKEN>`
+sampai login tersedia.
+
 Aturan:
 
+- Layanan yang namanya memuat "same day" otomatis dianggap *same day*.
 - *Same day* hanya diterima pukul 08.00 sampai 13.00 WIB, diperiksa di server
   memakai jam server, bukan jam perangkat pelanggan.
 - Status pesanan: `dijemput`, `diproses`, `selesai`.

@@ -11,6 +11,7 @@ API untuk pemesanan laundry online (Express, ES Modules).
 ```bash
 npm install
 cp .env.example .env
+npm run db:setup   # setelah DATABASE_URL diisi
 npm run dev
 ```
 
@@ -28,6 +29,9 @@ npm test
 src/app.js       konfigurasi Express, CORS, penanganan error
 src/server.js    menyalakan server
 src/routes/      satu file per kelompok endpoint
+src/orders/      aturan pesanan dan query SQL
+src/db/          koneksi database
+db/schema.sql    struktur tabel
 tests/           tes otomatis
 docs/            kontrak API
 ```
