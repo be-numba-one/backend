@@ -26,7 +26,7 @@ Gagal:
 | POST | `/api/v1/orders` | publik | sudah ada |
 | GET | `/api/v1/orders` | admin | sudah ada |
 | PATCH | `/api/v1/orders/:id/status` | admin | sudah ada |
-| POST | `/api/v1/chat` | publik | rencana |
+| POST | `/api/v1/chat` | publik | tiruan |
 
 ## Pesanan
 
@@ -92,5 +92,7 @@ Perlu disepakati:
 - `action`: `answer`, `open_order_form`, atau `escalate_admin`.
 - `intent`, mengikuti label dataset tim DS: `pemesanan`, `status_pesanan`,
   `harga`, `layanan`, `jam_operasional`, `lokasi`, `komplain`, `sapaan_umum`.
-- Jika layanan AI mati, `error.code` bernilai `AI_UNAVAILABLE`.
+- `message` wajib, maksimal 500 karakter (`400 VALIDATION_ERROR`).
+- Jika layanan AI mati, balasannya `503` dengan `error.code` `AI_UNAVAILABLE`.
+- Saat ini jawabannya **tiruan** (pencocokan kata kunci, `confidence` selalu 0.5).
 - Frontend tidak memanggil layanan AI secara langsung.
