@@ -18,6 +18,8 @@ npm run dev
 
 Skrip `db:seed-admin` bersifat idempoten dan juga bisa membaca kredensial dari environment variable `ADMIN_USERNAME` serta `ADMIN_PASSWORD`.
 
+Secara bawaan `TRUST_PROXY=0` (nonaktif untuk pengembangan lokal tanpa proxy). Saat *deployment* di balik satu *reverse proxy*, setel `TRUST_PROXY=1` agar deteksi IP pada *rate limiter* tetap akurat.
+
 Periksa `http://localhost:3000/health`.
 
 ## Tes

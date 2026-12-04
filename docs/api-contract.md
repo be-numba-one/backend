@@ -57,7 +57,8 @@ Balasan sukses `200`:
   - `429 TOO_MANY_REQUESTS` (`429 Too Many Requests`) jika jumlah percobaan login melampaui batas yang diizinkan.
   - `503 DATABASE_UNAVAILABLE` jika database belum tersambung, atau `503 ADMIN_DISABLED` jika `JWT_SECRET` belum dikonfigurasi atau kurang dari 32 karakter.
 - Pembatasan percobaan login (*rate limit*):
-  - Maksimal **5 percobaan** per **15 menit** untuk setiap alamat IP klien (nilai bawaan produksi; dapat disesuaikan melalui variabel environment opsional `LOGIN_RATE_LIMIT_MAX` dan `LOGIN_RATE_LIMIT_WINDOW_MS`).
+  - Maksimal **5 percobaan gagal** per **15 menit** (`900.000 ms`) untuk setiap alamat IP klien (`skipSuccessfulRequests: true`, sehingga login yang berhasil `200` tidak menghabiskan kuota percobaan). Nilai dapat disesuaikan melalui variabel environment opsional `LOGIN_RATE_LIMIT_MAX` dan `LOGIN_RATE_LIMIT_WINDOW_MS` (maksimal `2147483647` ms; nilai di luar batas dikembalikan ke bawaan `900000` ms).
+  - Deteksi IP mengikuti variabel environment `TRUST_PROXY` (bawaan `0` saat dijalankan lokal sehingga header `X-Forwarded-For` diabaikan; setel `TRUST_PROXY=1` di produksi ketika berada di balik satu *reverse proxy*).
   - Setiap respons menyertakan header standar `RateLimit-*` (`RateLimit-Policy`, `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`) tanpa header lawas `X-RateLimit-*`. Saat batas terlampaui, server juga mengirim header `Retry-After` (dalam detik) dengan balasan `429 Too Many Requests`:
 
 ```json
