@@ -22,11 +22,40 @@ Gagal:
 | Method | Path | Akses | Status |
 |---|---|---|---|
 | GET | `/health` | publik | sudah ada |
-| POST | `/api/v1/auth/login` | publik | rencana |
+| POST | `/api/v1/auth/login` | publik | sudah ada |
 | POST | `/api/v1/orders` | publik | sudah ada |
 | GET | `/api/v1/orders` | admin | sudah ada |
 | PATCH | `/api/v1/orders/:id/status` | admin | sudah ada |
 | POST | `/api/v1/chat` | publik | tiruan |
+
+## Autentikasi Admin
+
+`POST /api/v1/auth/login`
+
+```json
+{
+  "username": "admin",
+  "password": "password-admin"
+}
+```
+
+Balasan sukses `200`:
+
+```json
+{
+  "success": true,
+  "data": {
+    "token": "<jwt>"
+  }
+}
+```
+
+- Token JWT berlaku `24h` dengan payload minimal (`sub`, `username`, `role: "admin"`).
+- Kegagalan login:
+  - `400 VALIDATION_ERROR` jika `username` atau `password` kosong atau tidak bertipe teks (rincian di `error.fields`).
+  - `401 INVALID_CREDENTIALS` jika `username` tidak ditemukan atau `password` salah.
+  - `503 DATABASE_UNAVAILABLE` jika database belum tersambung, atau `503 ADMIN_DISABLED` jika `JWT_SECRET` belum dikonfigurasi atau kurang dari 32 karakter.
+- Pengamanan endpoint admin: semua endpoint berakses `admin` wajib mengirim header `Authorization: Bearer <token>` berisi JWT dari endpoint login ini (menggantikan `ADMIN_TOKEN` sementara). Jika header kosong, tidak valid, atau kedaluwarsa, server membalas `401 UNAUTHORIZED`.
 
 ## Pesanan
 
@@ -46,8 +75,11 @@ Balasan sukses `201`, `data` berisi isian di atas ditambah `id`, `status`, dan
 `createdAt`. Kegagalan: `400 VALIDATION_ERROR` (rincian di `error.fields`),
 `422 SAME_DAY_CLOSED`, `503 DATABASE_UNAVAILABLE`.
 
-Endpoint admin sementara memakai header `Authorization: Bearer <ADMIN_TOKEN>`
-sampai login tersedia.
+Endpoint admin (`GET /api/v1/orders` dan `PATCH /api/v1/orders/:id/status`)
+memakai header `Authorization: Bearer <token>` dengan JWT dari
+`POST /api/v1/auth/login` (menggantikan `ADMIN_TOKEN` sementara). Permintaan
+tanpa token, dengan token tidak valid, atau token kedaluwarsa dibalas
+`401 UNAUTHORIZED`.
 
 Aturan:
 

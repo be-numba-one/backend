@@ -11,9 +11,12 @@ API untuk pemesanan laundry online (Express, ES Modules).
 ```bash
 npm install
 cp .env.example .env
-npm run db:setup   # setelah DATABASE_URL diisi
+npm run db:setup                              # setelah DATABASE_URL dan JWT_SECRET diisi
+npm run db:seed-admin -- admin <password-kuat> # membuat/memperbarui akun admin (bcrypt cost 12)
 npm run dev
 ```
+
+Skrip `db:seed-admin` bersifat idempoten dan juga bisa membaca kredensial dari environment variable `ADMIN_USERNAME` serta `ADMIN_PASSWORD`.
 
 Periksa `http://localhost:3000/health`.
 
@@ -29,9 +32,12 @@ npm test
 src/app.js       konfigurasi Express, CORS, penanganan error
 src/server.js    menyalakan server
 src/routes/      satu file per kelompok endpoint
+src/auth/        hashing bcrypt, JWT, dan query akun admin
+src/middleware/  middleware proteksi endpoint admin (JWT)
 src/orders/      aturan pesanan dan query SQL
 src/db/          koneksi database
 src/chat/        jawaban chat tiruan (belum memakai model AI)
+scripts/         skrip setup database dan seed akun admin
 db/schema.sql    struktur tabel
 tests/           tes otomatis
 docs/            kontrak API

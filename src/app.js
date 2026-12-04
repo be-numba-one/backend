@@ -2,14 +2,21 @@ import cors from 'cors';
 import express from 'express';
 
 import { mockChat } from './chat/mockChat.js';
+import { createAuthRouter } from './routes/auth.js';
 import { createChatRouter } from './routes/chat.js';
 import healthRouter from './routes/health.js';
 import { createOrdersRouter } from './routes/orders.js';
 
 const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173';
 
-// Ketergantungan (database, token, jam) dimasukkan dari luar supaya mudah dites.
-export function createApp({ orders = null, adminToken, now = () => new Date(), chat = mockChat } = {}) {
+// Ketergantungan (database, secret JWT, jam, layanan chat) dimasukkan dari luar supaya mudah dites.
+export function createApp({
+  orders = null,
+  admins = null,
+  jwtSecret,
+  now = () => new Date(),
+  chat = mockChat,
+} = {}) {
   const app = express();
 
   // Hanya frontend kita yang boleh membaca respons API dari browser.
@@ -17,7 +24,8 @@ export function createApp({ orders = null, adminToken, now = () => new Date(), c
   app.use(express.json({ limit: '100kb' }));
 
   app.use(healthRouter);
-  app.use('/api/v1/orders', createOrdersRouter({ orders, adminToken, now }));
+  app.use('/api/v1/auth', createAuthRouter({ admins, jwtSecret }));
+  app.use('/api/v1/orders', createOrdersRouter({ orders, jwtSecret, now }));
 
   app.use('/api/v1/chat', createChatRouter({ chat }));
 

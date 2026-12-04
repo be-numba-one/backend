@@ -12,3 +12,10 @@ CREATE TABLE IF NOT EXISTS orders (
 );
 
 CREATE INDEX IF NOT EXISTS orders_created_at_idx ON orders (created_at DESC);
+
+CREATE TABLE IF NOT EXISTS admins (
+  id            uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+  username      text        UNIQUE NOT NULL,
+  password_hash text        NOT NULL,
+  created_at    timestamptz NOT NULL DEFAULT now()
+);

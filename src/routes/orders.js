@@ -8,9 +8,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const fail = (res, status, code, message, extra) =>
   res.status(status).json({ success: false, error: { code, message, ...extra } });
 
-export function createOrdersRouter({ orders, adminToken, now }) {
+export function createOrdersRouter({ orders, jwtSecret, now }) {
   const router = Router();
-  const admin = requireAdmin(adminToken);
+  const admin = requireAdmin(jwtSecret);
 
   router.use((req, res, next) => {
     if (!orders) return fail(res, 503, 'DATABASE_UNAVAILABLE', 'Pesanan belum bisa diproses.');
