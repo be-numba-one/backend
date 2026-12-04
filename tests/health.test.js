@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
-import app from '../src/app.js';
+import { createApp } from '../src/app.js';
 
 let server;
 let baseUrl;
@@ -9,7 +9,7 @@ let baseUrl;
 before(async () => {
   // Port 0: sistem memilih port kosong, jadi tidak bentrok dengan server dev.
   await new Promise((resolve) => {
-    server = app.listen(0, resolve);
+    server = createApp().listen(0, resolve);
   });
   baseUrl = `http://localhost:${server.address().port}`;
 });
