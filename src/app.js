@@ -1,0 +1,40 @@
+import cors from 'cors';
+import express from 'express';
+
+import healthRouter from './routes/health.js';
+
+const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173';
+
+const app = express();
+
+// Hanya frontend kita yang boleh membaca respons API dari browser.
+app.use(cors({ origin: FRONTEND_ORIGIN }));
+app.use(express.json({ limit: '100kb' }));
+
+app.use(healthRouter);
+
+// Tidak ada route yang cocok.
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    error: { code: 'NOT_FOUND', message: 'Alamat tidak ditemukan.' },
+  });
+});
+
+// Semua error berakhir di sini. Express mengenalinya dari empat parameter.
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+
+  const status = err.status ?? 500;
+  if (status >= 500) console.error(err);
+
+  res.status(status).json({
+    success: false,
+    error:
+      status >= 500
+        ? { code: 'INTERNAL_ERROR', message: 'Terjadi gangguan pada server.' }
+        : { code: 'BAD_REQUEST', message: 'Permintaan tidak valid.' },
+  });
+});
+
+export default app;
