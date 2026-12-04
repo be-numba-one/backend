@@ -37,7 +37,7 @@ Gagal:
   "customerName": "Budi",
   "phone": "08xxxxxxxxxx",
   "address": "Alamat jemput",
-  "service": "cuci-setrika",
+  "service": "Cuci setrika kiloan 3 hari",
   "sameDay": true
 }
 ```
@@ -48,8 +48,18 @@ Aturan:
   memakai jam server, bukan jam perangkat pelanggan.
 - Status pesanan: `dijemput`, `diproses`, `selesai`.
 
-Perlu disepakati: daftar layanan, status awal pesanan sebelum dijemput, dan
-apakah pukul 13.00 tepat masih diterima.
+Daftar layanan dan harga mengacu pada `knowledge_base/kb.json` di repository
+`data-science` (jangan disalin manual di banyak tempat). Contoh nama layanan:
+`Cuci setrika kiloan 3 hari`, `Same day kiloan`, `Kemeja 2 hari`. Beberapa
+layanan belum berharga atau belum dijawab UMKM, misalnya sepatu dan bedcover.
+
+Perlu disepakati:
+
+- Nilai `service`: nama layanan seperti di `kb.json` atau kode tersendiri.
+- Status pesanan: *use case* memakai `dijemput`, data pesanan sintetis tim DS
+  memakai `diambil`. Pastikan artinya sama atau berbeda.
+- Status awal pesanan sebelum dijemput.
+- Apakah pukul 13.00 tepat masih diterima.
 
 ## Chat
 
@@ -63,15 +73,16 @@ apakah pukul 13.00 tepat masih diterima.
 {
   "success": true,
   "data": {
-    "intent": "tanya_layanan",
+    "intent": "layanan",
     "confidence": 0.91,
-    "action": "answer",
+    "action": "escalate_admin",
     "answer": "(jawaban dummy)"
   }
 }
 ```
 
 - `action`: `answer`, `open_order_form`, atau `escalate_admin`.
-- Nama intent masih contoh, mengikuti daftar dari tim AI.
+- `intent`, mengikuti label dataset tim DS: `pemesanan`, `status_pesanan`,
+  `harga`, `layanan`, `jam_operasional`, `lokasi`, `komplain`, `sapaan_umum`.
 - Jika layanan AI mati, `error.code` bernilai `AI_UNAVAILABLE`.
 - Frontend tidak memanggil layanan AI secara langsung.
