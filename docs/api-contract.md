@@ -54,7 +54,22 @@ Balasan sukses `200`:
 - Kegagalan login:
   - `400 VALIDATION_ERROR` jika `username` atau `password` kosong atau tidak bertipe teks (rincian di `error.fields`).
   - `401 INVALID_CREDENTIALS` jika `username` tidak ditemukan atau `password` salah.
+  - `429 TOO_MANY_REQUESTS` (`429 Too Many Requests`) jika jumlah percobaan login melampaui batas yang diizinkan.
   - `503 DATABASE_UNAVAILABLE` jika database belum tersambung, atau `503 ADMIN_DISABLED` jika `JWT_SECRET` belum dikonfigurasi atau kurang dari 32 karakter.
+- Pembatasan percobaan login (*rate limit*):
+  - Maksimal **5 percobaan** per **15 menit** untuk setiap alamat IP klien (nilai bawaan produksi; dapat disesuaikan melalui variabel environment opsional `LOGIN_RATE_LIMIT_MAX` dan `LOGIN_RATE_LIMIT_WINDOW_MS`).
+  - Setiap respons menyertakan header standar `RateLimit-*` (`RateLimit-Policy`, `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`) tanpa header lawas `X-RateLimit-*`. Saat batas terlampaui, server juga mengirim header `Retry-After` (dalam detik) dengan balasan `429 Too Many Requests`:
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "TOO_MANY_REQUESTS",
+    "message": "Terlalu banyak percobaan login. Silakan coba lagi beberapa saat lagi."
+  }
+}
+```
+
 - Pengamanan endpoint admin: semua endpoint berakses `admin` wajib mengirim header `Authorization: Bearer <token>` berisi JWT dari endpoint login ini (menggantikan `ADMIN_TOKEN` sementara). Jika header kosong, tidak valid, atau kedaluwarsa, server membalas `401 UNAUTHORIZED`.
 
 ## Pesanan

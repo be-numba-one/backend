@@ -3,14 +3,16 @@ import { Router } from 'express';
 import { verifyDummyPassword, verifyPassword } from '../auth/password.js';
 import { parseLogin } from '../auth/rules.js';
 import { resolveJwtSecret, signAdminToken } from '../auth/token.js';
+import { createLoginRateLimiter } from '../middleware/rateLimit.js';
 
 const fail = (res, status, code, message, extra) =>
   res.status(status).json({ success: false, error: { code, message, ...extra } });
 
-export function createAuthRouter({ admins, jwtSecret } = {}) {
+export function createAuthRouter({ admins, jwtSecret, loginRateLimit } = {}) {
   const router = Router();
+  const loginLimiter = createLoginRateLimiter(loginRateLimit);
 
-  router.post('/login', async (req, res) => {
+  router.post('/login', loginLimiter, async (req, res) => {
     const { value, errors } = parseLogin(req.body);
     if (errors) {
       return fail(res, 400, 'VALIDATION_ERROR', 'Username dan password wajib diisi.', {

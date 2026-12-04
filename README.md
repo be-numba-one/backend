@@ -33,7 +33,7 @@ src/app.js       konfigurasi Express, CORS, penanganan error
 src/server.js    menyalakan server
 src/routes/      satu file per kelompok endpoint
 src/auth/        hashing bcrypt, JWT, dan query akun admin
-src/middleware/  middleware proteksi endpoint admin (JWT)
+src/middleware/  middleware proteksi endpoint admin (JWT) dan rate limit login
 src/orders/      aturan pesanan dan query SQL
 src/db/          koneksi database
 src/chat/        jawaban chat tiruan (belum memakai model AI)
