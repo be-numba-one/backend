@@ -31,6 +31,7 @@ src/server.js    menyalakan server
 src/routes/      satu file per kelompok endpoint
 src/orders/      aturan pesanan dan query SQL
 src/db/          koneksi database
+src/chat/        jawaban chat tiruan (belum memakai model AI)
 db/schema.sql    struktur tabel
 tests/           tes otomatis
 docs/            kontrak API
