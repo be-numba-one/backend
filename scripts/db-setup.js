@@ -12,7 +12,7 @@ const pool = createPool(process.env.DATABASE_URL);
 try {
   const schema = await readFile(new URL('../db/schema.sql', import.meta.url), 'utf8');
   await pool.query(schema);
-  console.log('Database tersambung dan tabel orders siap.');
+  console.log('Database tersambung dan tabel orders serta admins siap.');
 } catch (error) {
   console.error('Gagal menyiapkan database:', error.message);
   process.exitCode = 1;

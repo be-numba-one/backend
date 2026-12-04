@@ -4,23 +4,45 @@ import { after, before, test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 
 import { createApp } from '../src/app.js';
+import { hashPassword } from '../src/auth/password.js';
+import { createAdminsRepository } from '../src/auth/repository.js';
 import { createOrdersRepository } from '../src/orders/repository.js';
 
 // PGlite: PostgreSQL yang berjalan di dalam proses tes. Tidak menyentuh Neon.
-const TOKEN = 'token-khusus-pengujian';
+const JWT_SECRET = 'rahasia-jwt-khusus-pengujian-orders-minimal-32-karakter';
 let db;
 let server;
+let baseUrl;
 let url;
+let adminToken;
 let clock = new Date('2026-12-04T09:00:00+07:00');
 
 before(async () => {
   db = new PGlite();
   await db.exec(await readFile(new URL('../db/schema.sql', import.meta.url), 'utf8'));
-  const app = createApp({ orders: createOrdersRepository(db), adminToken: TOKEN, now: () => clock });
+
+  const orders = createOrdersRepository(db);
+  const admins = createAdminsRepository(db);
+  await admins.upsert({
+    username: 'admin',
+    passwordHash: await hashPassword('password-tes-123'),
+  });
+
+  const app = createApp({ orders, admins, jwtSecret: JWT_SECRET, now: () => clock });
   await new Promise((resolve) => {
     server = app.listen(0, resolve);
   });
-  url = `http://localhost:${server.address().port}/api/v1/orders`;
+  baseUrl = `http://localhost:${server.address().port}`;
+  url = `${baseUrl}/api/v1/orders`;
+
+  const loginRes = await fetch(`${baseUrl}/api/v1/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'admin', password: 'password-tes-123' }),
+  });
+  const loginBody = await loginRes.json();
+  assert.equal(loginRes.status, 200);
+  adminToken = loginBody.data.token;
 });
 
 after(async () => {
@@ -43,16 +65,22 @@ async function call(path, { method = 'GET', body, token } = {}) {
   return { status: res.status, ...(await res.json()) };
 }
 
-test('pesanan tersimpan lalu bisa dilihat dan diubah admin', async () => {
+test('pesanan tersimpan lalu bisa dilihat dan diubah admin memakai JWT hasil login', async () => {
   const created = await call('', { method: 'POST', body: order });
   assert.equal(created.status, 201);
   assert.equal(created.data.status, 'dijemput');
   assert.equal(created.data.customerName, order.customerName);
 
-  const listed = await call('', { token: TOKEN });
+  const listed = await call('', { token: adminToken });
+  assert.equal(listed.status, 200);
   assert.equal(listed.data[0].id, created.data.id);
 
-  const updated = await call(`/${created.data.id}/status`, { method: 'PATCH', body: { status: 'selesai' }, token: TOKEN });
+  const updated = await call(`/${created.data.id}/status`, {
+    method: 'PATCH',
+    body: { status: 'selesai' },
+    token: adminToken,
+  });
+  assert.equal(updated.status, 200);
   assert.equal(updated.data.status, 'selesai');
 });
 
@@ -73,22 +101,53 @@ test('same day ditolak setelah jam 13, termasuk lewat nama layanan', async () =>
   assert.equal((await call('', { method: 'POST', body: { ...order, sameDay: true } })).status, 201);
 });
 
-test('endpoint admin menolak tanpa token yang benar', async () => {
-  assert.equal((await call('')).status, 401);
-  assert.equal((await call('', { token: 'salah' })).status, 401);
+test('endpoint admin GET dan PATCH menolak akses tanpa token atau dengan token palsu', async () => {
+  const created = await call('', { method: 'POST', body: order });
+  assert.equal(created.status, 201);
+
+  const getNoToken = await call('');
+  assert.equal(getNoToken.status, 401);
+  assert.equal(getNoToken.error.code, 'UNAUTHORIZED');
+
+  const getFakeToken = await call('', { token: 'token.palsu.tidak-valid' });
+  assert.equal(getFakeToken.status, 401);
+  assert.equal(getFakeToken.error.code, 'UNAUTHORIZED');
+
+  const patchNoToken = await call(`/${created.data.id}/status`, {
+    method: 'PATCH',
+    body: { status: 'diproses' },
+  });
+  assert.equal(patchNoToken.status, 401);
+  assert.equal(patchNoToken.error.code, 'UNAUTHORIZED');
+
+  const patchFakeToken = await call(`/${created.data.id}/status`, {
+    method: 'PATCH',
+    body: { status: 'diproses' },
+    token: 'token.palsu.tidak-valid',
+  });
+  assert.equal(patchFakeToken.status, 401);
+  assert.equal(patchFakeToken.error.code, 'UNAUTHORIZED');
 });
 
 test('status asing ditolak dan id tidak dikenal 404', async () => {
-  const bad = await call('/abc/status', { method: 'PATCH', body: { status: 'hilang' }, token: TOKEN });
-  const missing = await call('/abc/status', { method: 'PATCH', body: { status: 'selesai' }, token: TOKEN });
+  const bad = await call('/abc/status', {
+    method: 'PATCH',
+    body: { status: 'hilang' },
+    token: adminToken,
+  });
+  const missing = await call('/abc/status', {
+    method: 'PATCH',
+    body: { status: 'selesai' },
+    token: adminToken,
+  });
   assert.equal(bad.status, 400);
   assert.equal(missing.status, 404);
 });
 
-test('tanpa ADMIN_TOKEN dan tanpa database, akses tertutup', async () => {
+test('tanpa JWT_SECRET dan tanpa database, akses tertutup', async () => {
   for (const [options, code] of [
-    [{ orders: createOrdersRepository(db) }, 'ADMIN_DISABLED'],
-    [{ adminToken: TOKEN }, 'DATABASE_UNAVAILABLE'],
+    [{ orders: createOrdersRepository(db), jwtSecret: '' }, 'ADMIN_DISABLED'],
+    [{ jwtSecret: JWT_SECRET }, 'DATABASE_UNAVAILABLE'],
   ]) {
     const other = createApp(options).listen(0);
     await new Promise((resolve) => other.once('listening', resolve));
