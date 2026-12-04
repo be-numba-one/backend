@@ -54,7 +54,7 @@ Balasan sukses `200`:
 - Kegagalan login:
   - `400 VALIDATION_ERROR` jika `username` atau `password` kosong atau tidak bertipe teks (rincian di `error.fields`).
   - `401 INVALID_CREDENTIALS` jika `username` tidak ditemukan atau `password` salah.
-  - `503 DATABASE_UNAVAILABLE` jika database belum tersambung, atau `503 ADMIN_DISABLED` jika `JWT_SECRET` belum dikonfigurasi.
+  - `503 DATABASE_UNAVAILABLE` jika database belum tersambung, atau `503 ADMIN_DISABLED` jika `JWT_SECRET` belum dikonfigurasi atau kurang dari 32 karakter.
 - Pengamanan endpoint admin: semua endpoint berakses `admin` wajib mengirim header `Authorization: Bearer <token>` berisi JWT dari endpoint login ini (menggantikan `ADMIN_TOKEN` sementara). Jika header kosong, tidak valid, atau kedaluwarsa, server membalas `401 UNAUTHORIZED`.
 
 ## Pesanan

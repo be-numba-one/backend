@@ -141,3 +141,26 @@ test('admins.upsert bersifat idempoten saat memperbarui password admin', async (
   const newLogin = await login({ username: 'admin-kedua', password: 'PasswordBaru456!' });
   assert.equal(newLogin.status, 200);
 });
+
+test('JWT_SECRET kurang dari 32 karakter dianggap tidak dikonfigurasi', async () => {
+  for (const jwtSecret of ['x', 'a'.repeat(31), `  ${'a'.repeat(31)}  `]) {
+    const other = createApp({ orders: createOrdersRepository(db), admins, jwtSecret }).listen(0);
+    await new Promise((resolve) => other.once('listening', resolve));
+    const url = `http://localhost:${other.address().port}/api/v1`;
+
+    const loginRes = await fetch(`${url}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'admin', password: 'RahasiaAdmin123!' }),
+    });
+    const listRes = await fetch(`${url}/orders`, {
+      headers: { Authorization: `Bearer ${jwt.sign({ sub: '1', role: 'admin' }, jwtSecret)}` },
+    });
+
+    for (const res of [loginRes, listRes]) {
+      assert.equal(res.status, 503);
+      assert.equal((await res.json()).error.code, 'ADMIN_DISABLED');
+    }
+    other.close();
+  }
+});

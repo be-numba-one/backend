@@ -2,9 +2,13 @@ import jwt from 'jsonwebtoken';
 
 export const TOKEN_EXPIRES_IN = '24h';
 
+export const MIN_SECRET_LENGTH = 32;
+
+// Secret yang terlalu pendek diperlakukan seperti kosong, sehingga akses admin tertutup.
 export function resolveJwtSecret(jwtSecret) {
   const raw = jwtSecret === undefined ? process.env.JWT_SECRET : jwtSecret;
-  return typeof raw === 'string' && raw.trim() ? raw.trim() : null;
+  const secret = typeof raw === 'string' ? raw.trim() : '';
+  return secret.length >= MIN_SECRET_LENGTH ? secret : null;
 }
 
 export function signAdminToken(admin, jwtSecret) {
