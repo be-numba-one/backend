@@ -32,7 +32,8 @@ before(async () => {
   });
 
   // Sengaja tidak mengoper jwtSecret agar memakai process.env.JWT_SECRET seperti di server nyata.
-  const app = createApp({ orders, admins });
+  // Batas percobaan login dinaikkan di suite ini karena menguji >5 skenario login pada satu server.
+  const app = createApp({ orders, admins, loginRateLimit: { max: 50 } });
   await new Promise((resolve) => {
     server = app.listen(0, resolve);
   });

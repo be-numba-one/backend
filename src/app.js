@@ -9,22 +9,51 @@ import { createOrdersRouter } from './routes/orders.js';
 
 const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173';
 
-// Ketergantungan (database, secret JWT, jam, layanan chat) dimasukkan dari luar supaya mudah dites.
+export function resolveTrustProxy(explicitValue, envValue = process.env.TRUST_PROXY) {
+  const raw = explicitValue !== undefined ? explicitValue : envValue;
+  if (raw === undefined || raw === null) return 0;
+
+  if (typeof raw === 'boolean') return raw;
+
+  if (typeof raw === 'number') {
+    return Number.isInteger(raw) && raw >= 0 ? raw : 0;
+  }
+
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim().toLowerCase();
+    if (trimmed === '') return 0;
+    if (trimmed === 'true') return true;
+    if (trimmed === 'false') return false;
+    if (/^\d+$/.test(trimmed)) {
+      const parsed = Number(trimmed);
+      return Number.isSafeInteger(parsed) ? parsed : 0;
+    }
+  }
+
+  return 0;
+}
+
+// Ketergantungan (database, secret JWT, jam, layanan chat, rate limit, proxy) dimasukkan dari luar supaya mudah dites.
 export function createApp({
   orders = null,
   admins = null,
   jwtSecret,
   now = () => new Date(),
   chat = mockChat,
+  loginRateLimit,
+  trustProxy,
 } = {}) {
   const app = express();
+
+  // Bawaan 0 (abaikan X-Forwarded-For saat lokal); setel TRUST_PROXY=1 di balik reverse proxy produksi.
+  app.set('trust proxy', resolveTrustProxy(trustProxy));
 
   // Hanya frontend kita yang boleh membaca respons API dari browser.
   app.use(cors({ origin: FRONTEND_ORIGIN }));
   app.use(express.json({ limit: '100kb' }));
 
   app.use(healthRouter);
-  app.use('/api/v1/auth', createAuthRouter({ admins, jwtSecret }));
+  app.use('/api/v1/auth', createAuthRouter({ admins, jwtSecret, loginRateLimit }));
   app.use('/api/v1/orders', createOrdersRouter({ orders, jwtSecret, now }));
 
   app.use('/api/v1/chat', createChatRouter({ chat }));

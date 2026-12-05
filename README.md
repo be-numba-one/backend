@@ -18,6 +18,8 @@ npm run dev
 
 Skrip `db:seed-admin` bersifat idempoten dan juga bisa membaca kredensial dari environment variable `ADMIN_USERNAME` serta `ADMIN_PASSWORD`.
 
+Secara bawaan `TRUST_PROXY=0` (nonaktif untuk pengembangan lokal tanpa proxy). Saat *deployment* di balik satu *reverse proxy*, setel `TRUST_PROXY=1` agar deteksi IP pada *rate limiter* tetap akurat.
+
 Periksa `http://localhost:3000/health`.
 
 ## Tes
@@ -33,7 +35,7 @@ src/app.js       konfigurasi Express, CORS, penanganan error
 src/server.js    menyalakan server
 src/routes/      satu file per kelompok endpoint
 src/auth/        hashing bcrypt, JWT, dan query akun admin
-src/middleware/  middleware proteksi endpoint admin (JWT)
+src/middleware/  middleware proteksi endpoint admin (JWT) dan rate limit login
 src/orders/      aturan pesanan dan query SQL
 src/db/          koneksi database
 src/chat/        jawaban chat tiruan (belum memakai model AI)
