@@ -17,6 +17,7 @@ export function isSameDayOpen(date) {
 }
 
 const MAX = { customerName: 100, phone: 16, address: 500, service: 100 };
+const MAX_NOTES = 500;
 
 // Mengembalikan data yang sudah dibersihkan, atau daftar error per field.
 export function parseOrder(body) {
@@ -36,6 +37,12 @@ export function parseOrder(body) {
   if (body?.sameDay !== undefined && typeof body.sameDay !== 'boolean') {
     errors.sameDay = 'Harus true atau false.';
   }
+
+  // Catatan boleh kosong.
+  const notes = body?.notes ?? '';
+  if (typeof notes !== 'string') errors.notes = 'Harus berupa teks.';
+  else if (notes.trim().length > MAX_NOTES) errors.notes = `Maksimal ${MAX_NOTES} karakter.`;
+  else value.notes = notes.trim();
 
   // Layanan bernama "same day" selalu terkena batas jam, walau kotaknya tidak dicentang.
   value.sameDay = body?.sameDay === true || /same\s*day/i.test(value.service);
