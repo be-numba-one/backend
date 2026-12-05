@@ -83,9 +83,13 @@ Balasan sukses `200`:
   "phone": "08xxxxxxxxxx",
   "address": "Alamat jemput",
   "service": "Cuci setrika kiloan 3 hari",
-  "sameDay": true
+  "sameDay": true,
+  "notes": "Pagar hitam, tolong pisahkan baju putih"
 }
 ```
+
+`notes` opsional, teks maksimal 500 karakter; jika tidak dikirim disimpan sebagai
+teks kosong.
 
 Balasan sukses `201`, `data` berisi isian di atas ditambah `id`, `status`, dan
 `createdAt`. Kegagalan: `400 VALIDATION_ERROR` (rincian di `error.fields`),

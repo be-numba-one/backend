@@ -7,16 +7,17 @@ const COLUMNS = `
   address,
   service,
   same_day AS "sameDay",
+  notes,
   status,
   created_at AS "createdAt"`;
 
 export function createOrdersRepository(db) {
   return {
-    async create({ customerName, phone, address, service, sameDay }) {
+    async create({ customerName, phone, address, service, sameDay, notes }) {
       const { rows } = await db.query(
-        `INSERT INTO orders (customer_name, phone, address, service, same_day)
-         VALUES ($1, $2, $3, $4, $5) RETURNING ${COLUMNS}`,
-        [customerName, phone, address, service, sameDay],
+        `INSERT INTO orders (customer_name, phone, address, service, same_day, notes)
+         VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${COLUMNS}`,
+        [customerName, phone, address, service, sameDay, notes],
       );
       return rows[0];
     },

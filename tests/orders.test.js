@@ -129,6 +129,40 @@ test('endpoint admin GET dan PATCH menolak akses tanpa token atau dengan token p
   assert.equal(patchFakeToken.error.code, 'UNAUTHORIZED');
 });
 
+test('catatan opsional disimpan, dan isian yang salah ditolak', async () => {
+  clock = new Date('2026-12-04T09:00:00+07:00');
+  const withNotes = await call('', { method: 'POST', body: { ...order, notes: '  Pagar hitam  ' } });
+  assert.equal(withNotes.data.notes, 'Pagar hitam');
+  const without = await call('', { method: 'POST', body: order });
+  assert.equal(without.data.notes, '');
+
+  const listed = await call('', { token: adminToken });
+  assert.equal(listed.data.find((item) => item.id === withNotes.data.id).notes, 'Pagar hitam');
+
+  for (const notes of [123, 'a'.repeat(501)]) {
+    const res = await call('', { method: 'POST', body: { ...order, notes } });
+    assert.equal(res.status, 400);
+    assert.deepEqual(Object.keys(res.error.fields), ['notes']);
+  }
+});
+
+test('schema.sql menambahkan kolom catatan ke tabel lama tanpa menghapus data', async () => {
+  const old = new PGlite();
+  const schema = await readFile(new URL('../db/schema.sql', import.meta.url), 'utf8');
+  await old.exec(`CREATE TABLE orders (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(), customer_name text NOT NULL,
+    phone text NOT NULL, address text NOT NULL, service text NOT NULL,
+    same_day boolean NOT NULL DEFAULT false, status text NOT NULL DEFAULT 'dijemput',
+    created_at timestamptz NOT NULL DEFAULT now())`);
+  await old.exec(`INSERT INTO orders (customer_name, phone, address, service)
+    VALUES ('Lama', '081200000000', 'Jalan Contoh 1', 'Kemeja 3 hari')`);
+  await old.exec(schema);
+  await old.exec(schema);
+  const { rows } = await old.query('SELECT customer_name, notes FROM orders');
+  assert.deepEqual(rows, [{ customer_name: 'Lama', notes: '' }]);
+  await old.close();
+});
+
 test('status asing ditolak dan id tidak dikenal 404', async () => {
   const bad = await call('/abc/status', {
     method: 'PATCH',

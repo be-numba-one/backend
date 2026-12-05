@@ -22,6 +22,9 @@ Secara bawaan `TRUST_PROXY=0` (nonaktif untuk pengembangan lokal tanpa proxy). S
 
 Periksa `http://localhost:3000/health`.
 
+Jika `db/schema.sql` berubah setelah `git pull`, jalankan lagi `npm run db:setup`
+sebelum menyalakan server.
+
 ## Tes
 
 ```bash
