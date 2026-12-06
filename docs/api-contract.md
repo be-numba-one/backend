@@ -93,7 +93,7 @@ teks kosong.
 
 Balasan sukses `201`, `data` berisi isian di atas ditambah `id`, `status`, dan
 `createdAt`. Kegagalan: `400 VALIDATION_ERROR` (rincian di `error.fields`),
-`422 SAME_DAY_CLOSED`, `503 DATABASE_UNAVAILABLE`.
+`422 SAME_DAY_CLOSED`, `429 TOO_MANY_REQUESTS`, `503 DATABASE_UNAVAILABLE`.
 
 Endpoint admin (`GET /api/v1/orders` dan `PATCH /api/v1/orders/:id/status`)
 memakai header `Authorization: Bearer <token>` dengan JWT dari
@@ -103,15 +103,30 @@ tanpa token, dengan token tidak valid, atau token kedaluwarsa dibalas
 
 Aturan:
 
-- Layanan yang namanya memuat "same day" otomatis dianggap *same day*.
-- *Same day* hanya diterima pukul 08.00 sampai 13.00 WIB, diperiksa di server
-  memakai jam server, bukan jam perangkat pelanggan.
+- `service` harus persis salah satu nama layanan di `src/orders/services.js`
+  (sama dengan daftar di frontend). Nama lain dibalas `400 VALIDATION_ERROR`
+  dengan `error.fields.service`. Spasi di awal dan akhir dibuang lebih dulu.
+- Layanan `Cuci setrika kiloan same day` otomatis dianggap *same day*, walau
+  `sameDay` tidak dikirim.
+- *Same day* hanya diterima **Senin sampai Sabtu**, pukul 08.00 sampai 13.00 WIB
+  (Minggu libur), diperiksa di server memakai jam server, bukan jam perangkat
+  pelanggan. Tanggal merah belum diatur. Pesanan biasa (bukan *same day*) tetap
+  diterima setiap hari.
+- Pembatasan: bawaan **10 permintaan `POST` per 15 menit** untuk tiap alamat IP.
+  Semua permintaan dihitung, termasuk yang gagal validasi. Melewati batas dibalas
+  `429 TOO_MANY_REQUESTS` beserta header `Retry-After`. Diatur dengan
+  `ORDER_RATE_LIMIT_MAX` dan `ORDER_RATE_LIMIT_WINDOW_MS`. Penghitung disimpan di
+  memori server, jadi kembali nol saat server menyala ulang.
 - Status pesanan: `dijemput`, `diproses`, `selesai`.
 
-Daftar layanan dan harga mengacu pada `knowledge_base/kb.json` di repository
-`data-science` (jangan disalin manual di banyak tempat). Contoh nama layanan:
-`Cuci setrika kiloan 3 hari`, `Same day kiloan`, `Kemeja 2 hari`. Beberapa
-layanan belum berharga atau belum dijawab UMKM, misalnya sepatu dan bedcover.
+Harga mengacu pada `knowledge_base/kb.json` di repository `data-science`; server
+tidak menyimpan harga, hanya memeriksa nama layanan. Daftar nama ada di dua
+tempat yang harus selalu sama: `src/orders/services.js` (backend) dan
+`src/lib/catalog.js` (frontend). `tests/services.test.js` membandingkan keduanya jika
+repo `frontend` ada di folder sebelah (atau lewat `FRONTEND_CATALOG_PATH`), jadi `npm test`
+akan gagal bila daftarnya berbeda. Contoh nama layanan: `Cuci setrika kiloan 3 hari`,
+`Cuci setrika kiloan same day`, `Kemeja 2 hari`. Layanan sepatu dan bedcover
+belum dicantumkan karena belum dijawab UMKM.
 
 Perlu disepakati:
 
@@ -120,6 +135,7 @@ Perlu disepakati:
   memakai `diambil`. Pastikan artinya sama atau berbeda.
 - Status awal pesanan sebelum dijemput.
 - Apakah pukul 13.00 tepat masih diterima.
+- Aturan tanggal merah untuk *same day* (saat ini hanya Minggu yang ditolak).
 
 ## Chat
 
@@ -145,6 +161,9 @@ Perlu disepakati:
 - `intent`, mengikuti label dataset tim DS: `pemesanan`, `status_pesanan`,
   `harga`, `layanan`, `jam_operasional`, `lokasi`, `komplain`, `sapaan_umum`.
 - `message` wajib, maksimal 500 karakter (`400 VALIDATION_ERROR`).
+- Bawaan **30 permintaan per 15 menit** untuk tiap alamat IP; lebih dari itu dibalas
+  `429 TOO_MANY_REQUESTS`. Diatur dengan `CHAT_RATE_LIMIT_MAX` dan
+  `CHAT_RATE_LIMIT_WINDOW_MS`.
 - Jika layanan AI mati, balasannya `503` dengan `error.code` `AI_UNAVAILABLE`.
 - Saat ini jawabannya **tiruan** (pencocokan kata kunci, `confidence` selalu 0.5).
 - Frontend tidak memanggil layanan AI secara langsung.

@@ -1,18 +1,24 @@
+import { findService } from './services.js';
+
 export const STATUSES = ['dijemput', 'diproses', 'selesai'];
 
 const OPEN_MINUTE = 8 * 60;
 const CUTOFF_MINUTE = 13 * 60; // Asumsi: pukul 13.00 tepat masih diterima.
 
+// Same day diterima Senin sampai Sabtu, pukul 08.00 sampai 13.00 WIB. Minggu libur.
+// Tanggal merah belum diatur karena aturannya belum disepakati dengan PIC.
 export function isSameDayOpen(date) {
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Jakarta',
+    weekday: 'short',
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
   }).formatToParts(date);
-  const get = (type) => Number(parts.find((part) => part.type === type).value);
-  const minute = get('hour') * 60 + get('minute');
+  const text = (type) => parts.find((part) => part.type === type).value;
+  if (text('weekday') === 'Sun') return false;
 
+  const minute = Number(text('hour')) * 60 + Number(text('minute'));
   return minute >= OPEN_MINUTE && minute <= CUTOFF_MINUTE;
 }
 
@@ -31,6 +37,9 @@ export function parseOrder(body) {
     value[field] = text;
   }
 
+  if (!errors.service && !findService(value.service)) {
+    errors.service = 'Layanan tidak dikenal. Pilih salah satu layanan yang tersedia.';
+  }
   if (!errors.phone && !/^(\+62|0)8\d{7,11}$/.test(value.phone)) {
     errors.phone = 'Nomor HP tidak valid.';
   }
@@ -44,8 +53,8 @@ export function parseOrder(body) {
   else if (notes.trim().length > MAX_NOTES) errors.notes = `Maksimal ${MAX_NOTES} karakter.`;
   else value.notes = notes.trim();
 
-  // Layanan bernama "same day" selalu terkena batas jam, walau kotaknya tidak dicentang.
-  value.sameDay = body?.sameDay === true || /same\s*day/i.test(value.service);
+  // Layanan same day selalu terkena batas jam, walau kotaknya tidak dicentang.
+  value.sameDay = body?.sameDay === true || findService(value.service)?.sameDay === true;
 
   return Object.keys(errors).length > 0 ? { errors } : { value };
 }
