@@ -41,6 +41,8 @@ export function createApp({
   now = () => new Date(),
   chat = mockChat,
   loginRateLimit,
+  orderRateLimit,
+  chatRateLimit,
   trustProxy,
 } = {}) {
   const app = express();
@@ -54,9 +56,9 @@ export function createApp({
 
   app.use(healthRouter);
   app.use('/api/v1/auth', createAuthRouter({ admins, jwtSecret, loginRateLimit }));
-  app.use('/api/v1/orders', createOrdersRouter({ orders, jwtSecret, now }));
+  app.use('/api/v1/orders', createOrdersRouter({ orders, jwtSecret, now, orderRateLimit }));
 
-  app.use('/api/v1/chat', createChatRouter({ chat }));
+  app.use('/api/v1/chat', createChatRouter({ chat, chatRateLimit }));
 
   // Tidak ada route yang cocok.
   app.use((req, res) => {

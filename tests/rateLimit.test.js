@@ -6,9 +6,14 @@ import { PGlite } from '@electric-sql/pglite';
 import { createApp, resolveTrustProxy } from '../src/app.js';
 import { hashPassword } from '../src/auth/password.js';
 import { createAdminsRepository } from '../src/auth/repository.js';
+import { createOrdersRepository } from '../src/orders/repository.js';
 import {
+  DEFAULT_CHAT_MAX_REQUESTS,
+  DEFAULT_CHAT_WINDOW_MS,
   DEFAULT_LOGIN_MAX_ATTEMPTS,
   DEFAULT_LOGIN_WINDOW_MS,
+  DEFAULT_ORDER_MAX_REQUESTS,
+  DEFAULT_ORDER_WINDOW_MS,
   MAX_WINDOW_MS,
 } from '../src/middleware/rateLimit.js';
 
@@ -346,5 +351,119 @@ test('variabel environment LOGIN_RATE_LIMIT_MAX dan LOGIN_RATE_LIMIT_WINDOW_MS t
     else process.env.LOGIN_RATE_LIMIT_WINDOW_MS = prevWindow;
 
     server.close();
+  }
+});
+
+async function post(baseUrl, path, body) {
+  const res = await fetch(`${baseUrl}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return { status: res.status, headers: res.headers, body: await res.json() };
+}
+
+test('POST /orders dibatasi per IP, GET dan endpoint lain tidak ikut terhitung', async () => {
+  const { server, baseUrl } = await startServer({
+    orders: createOrdersRepository(db),
+    orderRateLimit: { max: 2, windowMs: 60_000 },
+  });
+
+  try {
+    // Permintaan yang gagal validasi tetap dihitung.
+    assert.equal((await post(baseUrl, '/api/v1/orders', {})).status, 400);
+    assert.equal((await post(baseUrl, '/api/v1/orders', {})).status, 400);
+
+    const blocked = await post(baseUrl, '/api/v1/orders', {});
+    assert.equal(blocked.status, 429);
+    assert.deepEqual(blocked.body, {
+      success: false,
+      error: {
+        code: 'TOO_MANY_REQUESTS',
+        message: 'Terlalu banyak pesanan dari perangkat ini. Silakan coba lagi beberapa saat lagi.',
+      },
+    });
+    assert.ok(Number(blocked.headers.get('retry-after')) > 0);
+
+    // GET (admin) tidak memakai kuota ini, jadi tanpa token tetap 401, bukan 429.
+    assert.equal((await fetch(`${baseUrl}/api/v1/orders`)).status, 401);
+    // Chat dan login punya penghitung sendiri.
+    assert.equal((await post(baseUrl, '/api/v1/chat', { message: 'halo' })).status, 200);
+    assert.equal((await postLogin(baseUrl, {})).status, 400);
+  } finally {
+    server.close();
+  }
+});
+
+test('POST /chat dibatasi per IP dan penghitungnya terpisah dari pesanan', async () => {
+  const { server, baseUrl } = await startServer({
+    orders: createOrdersRepository(db),
+    chatRateLimit: { max: 2, windowMs: 60_000 },
+  });
+
+  try {
+    assert.equal((await post(baseUrl, '/api/v1/chat', { message: 'halo' })).status, 200);
+    assert.equal((await post(baseUrl, '/api/v1/chat', { message: 'halo' })).status, 200);
+
+    const blocked = await post(baseUrl, '/api/v1/chat', { message: 'halo' });
+    assert.equal(blocked.status, 429);
+    assert.equal(blocked.body.error.code, 'TOO_MANY_REQUESTS');
+    assert.equal(
+      blocked.body.error.message,
+      'Terlalu banyak pesan chat. Silakan coba lagi beberapa saat lagi.',
+    );
+
+    assert.equal((await post(baseUrl, '/api/v1/orders', {})).status, 400);
+  } finally {
+    server.close();
+  }
+});
+
+test('batas pesanan dan chat bawaan, serta variabel environment-nya', async () => {
+  assert.equal(DEFAULT_ORDER_MAX_REQUESTS, 10);
+  assert.equal(DEFAULT_ORDER_WINDOW_MS, 15 * 60 * 1000);
+  assert.equal(DEFAULT_CHAT_MAX_REQUESTS, 30);
+  assert.equal(DEFAULT_CHAT_WINDOW_MS, 15 * 60 * 1000);
+
+  const prev = {
+    orderMax: process.env.ORDER_RATE_LIMIT_MAX,
+    chatMax: process.env.CHAT_RATE_LIMIT_MAX,
+  };
+  process.env.ORDER_RATE_LIMIT_MAX = '1';
+  process.env.CHAT_RATE_LIMIT_MAX = '1';
+
+  const { server, baseUrl } = await startServer({ orders: createOrdersRepository(db) });
+  try {
+    const order = await post(baseUrl, '/api/v1/orders', {});
+    assert.equal(order.headers.get('ratelimit-limit'), '1');
+    assert.equal((await post(baseUrl, '/api/v1/orders', {})).status, 429);
+
+    const chat = await post(baseUrl, '/api/v1/chat', { message: 'halo' });
+    assert.equal(chat.headers.get('ratelimit-limit'), '1');
+    assert.equal((await post(baseUrl, '/api/v1/chat', { message: 'halo' })).status, 429);
+  } finally {
+    for (const [key, name] of [
+      ['orderMax', 'ORDER_RATE_LIMIT_MAX'],
+      ['chatMax', 'CHAT_RATE_LIMIT_MAX'],
+    ]) {
+      if (prev[key] === undefined) delete process.env[name];
+      else process.env[name] = prev[key];
+    }
+    server.close();
+  }
+
+  // Tanpa variabel environment, bawaan 10 dan 30 dipakai.
+  const defaults = await startServer({ orders: createOrdersRepository(db) });
+  try {
+    assert.equal(
+      (await post(defaults.baseUrl, '/api/v1/orders', {})).headers.get('ratelimit-limit'),
+      '10',
+    );
+    assert.equal(
+      (await post(defaults.baseUrl, '/api/v1/chat', { message: 'halo' })).headers.get('ratelimit-limit'),
+      '30',
+    );
+  } finally {
+    defaults.server.close();
   }
 });

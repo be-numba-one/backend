@@ -20,6 +20,8 @@ Skrip `db:seed-admin` bersifat idempoten dan juga bisa membaca kredensial dari e
 
 Secara bawaan `TRUST_PROXY=0` (nonaktif untuk pengembangan lokal tanpa proxy). Saat *deployment* di balik satu *reverse proxy*, setel `TRUST_PROXY=1` agar deteksi IP pada *rate limiter* tetap akurat.
 
+Selain login admin, `POST /api/v1/orders` dan `POST /api/v1/chat` juga dibatasi per IP (bawaan 10 pesanan dan 30 pesan chat per 15 menit, atur lewat `ORDER_RATE_LIMIT_*` dan `CHAT_RATE_LIMIT_*`). Nama layanan pesanan harus ada di `src/orders/services.js`, dan *same day* ditolak pada hari Minggu.
+
 Periksa `http://localhost:3000/health`.
 
 Jika `db/schema.sql` berubah setelah `git pull`, jalankan lagi `npm run db:setup`
@@ -38,7 +40,7 @@ src/app.js       konfigurasi Express, CORS, penanganan error
 src/server.js    menyalakan server
 src/routes/      satu file per kelompok endpoint
 src/auth/        hashing bcrypt, JWT, dan query akun admin
-src/middleware/  middleware proteksi endpoint admin (JWT) dan rate limit login
+src/middleware/  middleware proteksi endpoint admin (JWT) dan rate limit (login, pesanan, chat)
 src/orders/      aturan pesanan dan query SQL
 src/db/          koneksi database
 src/chat/        jawaban chat tiruan (belum memakai model AI)

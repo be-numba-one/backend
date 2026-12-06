@@ -1,11 +1,14 @@
 import { Router } from 'express';
 
+import { createChatRateLimiter } from '../middleware/rateLimit.js';
+
 const MAX_LENGTH = 500;
 
-export function createChatRouter({ chat }) {
+export function createChatRouter({ chat, chatRateLimit }) {
   const router = Router();
+  const chatLimiter = createChatRateLimiter(chatRateLimit);
 
-  router.post('/', async (req, res) => {
+  router.post('/', chatLimiter, async (req, res) => {
     const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
     if (!message || message.length > MAX_LENGTH) {
       return res.status(400).json({

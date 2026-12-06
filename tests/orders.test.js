@@ -7,6 +7,7 @@ import { createApp } from '../src/app.js';
 import { hashPassword } from '../src/auth/password.js';
 import { createAdminsRepository } from '../src/auth/repository.js';
 import { createOrdersRepository } from '../src/orders/repository.js';
+import { SERVICES } from '../src/orders/services.js';
 
 // PGlite: PostgreSQL yang berjalan di dalam proses tes. Tidak menyentuh Neon.
 const JWT_SECRET = 'rahasia-jwt-khusus-pengujian-orders-minimal-32-karakter';
@@ -28,7 +29,13 @@ before(async () => {
     passwordHash: await hashPassword('password-tes-123'),
   });
 
-  const app = createApp({ orders, admins, jwtSecret: JWT_SECRET, now: () => clock });
+  const app = createApp({
+    orders,
+    admins,
+    jwtSecret: JWT_SECRET,
+    now: () => clock,
+    orderRateLimit: { max: 1000 }, // batas diuji terpisah di tests/rateLimit.test.js
+  });
   await new Promise((resolve) => {
     server = app.listen(0, resolve);
   });
@@ -93,12 +100,56 @@ test('isian tidak lengkap ditolak dengan rincian per field', async () => {
 test('same day ditolak setelah jam 13, termasuk lewat nama layanan', async () => {
   clock = new Date('2026-12-04T13:01:00+07:00');
   const checked = await call('', { method: 'POST', body: { ...order, sameDay: true } });
-  const byName = await call('', { method: 'POST', body: { ...order, service: 'Same day kiloan' } });
+  const byName = await call('', { method: 'POST', body: { ...order, service: 'Cuci setrika kiloan same day' } });
   assert.equal(checked.error.code, 'SAME_DAY_CLOSED');
   assert.equal(byName.error.code, 'SAME_DAY_CLOSED');
 
   clock = new Date('2026-12-04T13:00:00+07:00');
   assert.equal((await call('', { method: 'POST', body: { ...order, sameDay: true } })).status, 201);
+});
+
+test('same day ditolak pada hari Minggu, pesanan biasa tetap diterima', async () => {
+  const sunday = new Date('2026-12-06T09:00:00+07:00');
+  const saturday = new Date('2026-12-05T09:00:00+07:00');
+  const monday = new Date('2026-12-07T09:00:00+07:00');
+  const sameDayOrder = { ...order, service: 'Cuci setrika kiloan same day' };
+
+  clock = sunday;
+  const byFlag = await call('', { method: 'POST', body: { ...order, sameDay: true } });
+  const byName = await call('', { method: 'POST', body: sameDayOrder });
+  assert.equal(byFlag.status, 422);
+  assert.equal(byFlag.error.code, 'SAME_DAY_CLOSED');
+  assert.equal(byName.error.code, 'SAME_DAY_CLOSED');
+  assert.match(byName.error.message, /Senin sampai Sabtu/);
+  assert.equal((await call('', { method: 'POST', body: order })).status, 201);
+
+  // Batas hari memakai zona WIB: Minggu 00.30 WIB masih Sabtu 17.30 UTC.
+  clock = new Date('2026-12-05T17:30:00Z');
+  assert.equal((await call('', { method: 'POST', body: sameDayOrder })).status, 422);
+
+  for (const day of [saturday, monday]) {
+    clock = day;
+    assert.equal((await call('', { method: 'POST', body: sameDayOrder })).status, 201);
+  }
+  clock = new Date('2026-12-04T09:00:00+07:00');
+});
+
+test('nama layanan di luar katalog ditolak, semua layanan katalog diterima', async () => {
+  for (const service of ['Layanan Fiktif', 'Same day kiloan', 'cuci lipat']) {
+    const res = await call('', { method: 'POST', body: { ...order, service } });
+    assert.equal(res.status, 400, service);
+    assert.equal(res.error.code, 'VALIDATION_ERROR');
+    assert.match(res.error.fields.service, /Layanan tidak dikenal/);
+  }
+
+  // Spasi di ujung dibuang lebih dulu, jadi nama ini tetap valid.
+  assert.equal((await call('', { method: 'POST', body: { ...order, service: ' Cuci lipat ' } })).status, 201);
+
+  for (const { name } of SERVICES) {
+    const res = await call('', { method: 'POST', body: { ...order, service: name } });
+    assert.equal(res.status, 201, name);
+    assert.equal(res.data.service, name);
+  }
 });
 
 test('endpoint admin GET dan PATCH menolak akses tanpa token atau dengan token palsu', async () => {
