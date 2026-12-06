@@ -24,6 +24,8 @@ Selain login admin, `POST /api/v1/orders` dan `POST /api/v1/chat` juga dibatasi 
 
 Periksa `http://localhost:3000/health`.
 
+Panduan deploy ke Render dan Neon ada di [docs/deploy.md](docs/deploy.md).
+
 Jika `db/schema.sql` berubah setelah `git pull`, jalankan lagi `npm run db:setup`
 sebelum menyalakan server.
 
