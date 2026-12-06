@@ -122,7 +122,9 @@ Aturan:
 Harga mengacu pada `knowledge_base/kb.json` di repository `data-science`; server
 tidak menyimpan harga, hanya memeriksa nama layanan. Daftar nama ada di dua
 tempat yang harus selalu sama: `src/orders/services.js` (backend) dan
-`src/lib/catalog.js` (frontend). Contoh nama layanan: `Cuci setrika kiloan 3 hari`,
+`src/lib/catalog.js` (frontend). `tests/services.test.js` membandingkan keduanya jika
+repo `frontend` ada di folder sebelah (atau lewat `FRONTEND_CATALOG_PATH`), jadi `npm test`
+akan gagal bila daftarnya berbeda. Contoh nama layanan: `Cuci setrika kiloan 3 hari`,
 `Cuci setrika kiloan same day`, `Kemeja 2 hari`. Layanan sepatu dan bedcover
 belum dicantumkan karena belum dijawab UMKM.
 
