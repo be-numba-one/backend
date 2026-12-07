@@ -1,0 +1,18 @@
+[Unit]
+Description=Cinta Laundry backend (Express)
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+Image=localhost/cinta-laundry-backend:latest
+ContainerName=cinta-laundry-backend
+PublishPort=127.0.0.1:3123:3000
+PublishPort=100.106.12.0:3123:3000
+EnvironmentFile=/home/programmer/cinta-laundry-backend/.env
+
+[Service]
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

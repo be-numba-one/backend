@@ -166,6 +166,12 @@ Tarik atau bangun image baru, hentikan dan hapus container lama, lalu jalankan l
 dengan perintah yang sama. Tabel disiapkan otomatis saat start. Rate limit disimpan di
 memori, jadi kembali nol setiap container dimulai ulang.
 
+### server-337 (Quadlet rootless)
+
+Deploy pertama dilakukan di server-337 (tailnet lab, tidak bisa dijangkau runner GitHub) memakai pola yang sama dengan AI service: image dibangun di server dari source hasil `rsync` (exclude `.env`, `node_modules`, `.git`), lalu unit Quadlet `deploy/cinta-laundry-backend.container` menjalankannya sebagai container rootless. Publish port hanya loopback dan IP Tailscale (`127.0.0.1:3123` dan `100.106.12.0:3123` ke port internal 3000). Berkas env server berada di `~/cinta-laundry-backend/.env` (`chmod 600`) dengan nilai produksi: `FRONTEND_ORIGIN=https://cinta.labpsiug.my.id`, `TRUST_PROXY=2` (Cloudflare Tunnel lalu Caddy), dan `AI_SERVICE_URL=http://100.106.12.0:3122` (AI service di host yang sama; AI chat terpasang dengan fallback ke jawaban tiruan bila AI gagal). Di depan container ada Caddy loopback `:4181` (hostname `backend-cinta.labpsiug.my.id`) dan Cloudflare Tunnel.
+
+GitHub Actions (`.github/workflows/ci.yml`) menjalankan tes dan build image pada setiap push/PR, serta menerbitkan image ke GHCR saat `main` diperbarui. Deploy ke server-337 tetap manual dari server: `rsync` source, `podman build --format docker -t localhost/cinta-laundry-backend:latest .`, lalu `systemctl --user restart cinta-laundry-backend.service`. Untuk VPS publik, image GHCR dapat dipakai langsung dengan perintah Docker pada bagian sebelumnya.
+
 ## Jika bermasalah
 
 | Gejala | Penyebab umum |
