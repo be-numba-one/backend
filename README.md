@@ -1,6 +1,8 @@
 # Backend Cinta Laundry
 
-API untuk pemesanan laundry online (Express, ES Modules).
+API pemesanan laundry online untuk UMKM Cinta Laundry (Capstone Asah 2026, tim A26-CS199). Express 5 (ES Modules) dengan PostgreSQL (Neon).
+
+Fitur utama: pesanan pelanggan dengan validasi skema (Zod) dan batas jam *same day* (Senin sampai Sabtu, 08.00 sampai 13.00 WIB), login admin (bcrypt dan JWT), ubah status pesanan, chat yang diteruskan ke layanan AI dengan cadangan jawaban tiruan, riwayat chat di database, pembatasan laju per IP, dan header keamanan. Kontrak API ada di [docs/api-contract.md](docs/api-contract.md). Model machine learning tidak ada di repo ini; model dan layanan AI ada di repo AI.
 
 ## Kebutuhan
 
@@ -35,6 +37,10 @@ sebelum menyalakan server.
 npm test
 ```
 
+Tabel kasus uji (71 kasus) ada di [docs/kasus-uji.md](docs/kasus-uji.md). Uji end-to-end di peramban ada di repo frontend (folder `e2e`).
+
+Variabel lingkungan dijelaskan di `.env.example` dan [docs/deploy.md](docs/deploy.md). Jangan commit `.env`.
+
 ## Struktur
 
 ```
@@ -50,8 +56,17 @@ src/chat/        klien layanan AI dengan cadangan jawaban tiruan, dan riwayat ch
 scripts/         skrip setup database dan seed akun admin
 db/schema.sql    struktur tabel
 tests/           tes otomatis
-docs/            kontrak API
+docs/            kontrak API, panduan deploy, dan tabel kasus uji
 ```
+
+## Penggunaan AI
+
+Sesuai Aturan Penggunaan AI Asah, bagian yang dikerjakan dengan bantuan AI dijelaskan di sini.
+
+- **Alat:** Claude (Anthropic) lewat Claude Code, dipakai oleh Daffa (Full-Stack).
+- **Cakupan:** kerangka Express; endpoint pesanan dan penyimpanan PostgreSQL; aturan *same day*, validasi nama layanan, dan skema Zod; pembatasan laju pesanan dan chat; endpoint chat tiruan dan riwayat chat; Dockerfile dan panduan deploy; header keamanan dan CORS; tes otomatis; dokumentasi.
+- **Cara kerja:** AI menyusun kode, tes, dan dokumentasi dari arahan anggota tim. Hasilnya dijalankan (tes otomatis dan uji di peramban), lalu di-merge hanya setelah disetujui anggota tim. Commit yang dibantu ditandai penulis "Claude" dan/atau trailer `Co-Authored-By: Claude` (15 dari 21 commit non-merge per 7 Desember 2026).
+- **Bukan dari sesi Claude Code ini:** commit penulis lain di riwayat Git, yaitu `farenarchitect` (login admin dan pembatasan login) dan `ftdaily` (integrasi layanan AI, CI/CD, unit deploy). Penggunaan AI pada commit tersebut dijelaskan oleh penulisnya masing-masing.
 
 ## Alur kerja Git
 
