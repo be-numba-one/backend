@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { createPool } from '../src/db/pool.js';
 
 if (!process.env.DATABASE_URL) {
-  console.error('DATABASE_URL belum diisi di file .env.');
+  console.error('DATABASE_URL belum diisi (isi di file .env atau sebagai variabel lingkungan).');
   process.exit(1);
 }
 

@@ -1,0 +1,19 @@
+.git
+.gitignore
+node_modules
+npm-debug.log*
+
+# Rahasia dan konfigurasi lokal tidak boleh masuk image.
+.env
+.env.*
+!.env.example
+
+# Tidak dibutuhkan saat berjalan.
+tests
+docs
+README.md
+render.yaml
+Dockerfile
+.dockerignore
+coverage
+*.log
