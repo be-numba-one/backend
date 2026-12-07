@@ -30,8 +30,10 @@ export function createAiChat({ baseUrl, apiKey, fetchImpl = fetch, timeoutMs = 1
 
     return {
       intent: typeof data.intent === 'string' && data.intent.trim() ? data.intent : 'layanan',
-      confidence: typeof data.confidence === 'number' && Number.isFinite(data.confidence) ? data.confidence : 0.5,
-      action: ACTIONS.has(data.action) ? data.action : 'answer',
+      confidence:
+        typeof data.confidence === 'number' && Number.isFinite(data.confidence) ? Math.min(1, Math.max(0, data.confidence)) : 0.5,
+      // Aksi di luar kontrak diserahkan ke admin, bukan dianggap jawaban biasa.
+      action: ACTIONS.has(data.action) ? data.action : 'escalate_admin',
       answer: data.answer,
     };
   };

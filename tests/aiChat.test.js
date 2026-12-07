@@ -109,3 +109,12 @@ test('withFallback memakai hasil primary dan tidak memanggil fallback bila sukse
   assert.deepEqual(result, { answer: 'dari AI' });
   assert.equal(fallbackCalls, 0);
 });
+
+test('aksi di luar kontrak menjadi escalate_admin dan confidence dijepit ke 0..1', async () => {
+  const { fetchImpl } = fakeFetch(okResponse({ answer: 'halo', intent: 'layanan', action: 'hapus_semua', confidence: 7 }));
+  const chat = createAiChat({ baseUrl: 'http://127.0.0.1:8000', apiKey: 'kunci-uji', fetchImpl });
+  const result = await chat('halo');
+
+  assert.equal(result.action, 'escalate_admin');
+  assert.equal(result.confidence, 1);
+});

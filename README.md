@@ -46,7 +46,7 @@ src/middleware/  middleware proteksi endpoint admin (JWT) dan rate limit (login,
 src/orders/      skema pesanan (Zod), aturan jam same day, dan query SQL
 src/validation/  jembatan Zod ke kontrak error API (`{ value }` atau `{ errors }`)
 src/db/          koneksi database
-src/chat/        jawaban chat tiruan (belum memakai model AI)
+src/chat/        klien layanan AI dengan cadangan jawaban tiruan, dan riwayat chat (`chat_logs`)
 scripts/         skrip setup database dan seed akun admin
 db/schema.sql    struktur tabel
 tests/           tes otomatis
