@@ -85,7 +85,7 @@ frontend persis: `https://nama-situs.netlify.app` (tanpa garis miring di akhir, 
 | `NODE_VERSION` | `render.yaml` | `22`. |
 | `ORDER_RATE_LIMIT_*`, `CHAT_RATE_LIMIT_*`, `LOGIN_RATE_LIMIT_*` | Opsional | Lihat `.env.example`. |
 
-`AI_SERVICE_URL` belum dipakai; chat masih tiruan sampai layanan AI terpasang.
+`AI_SERVICE_URL` dan `AI_SERVICE_API_KEY` mengaktifkan layanan AI (lihat tabel Docker di bawah); tanpa keduanya chat memakai jawaban tiruan.
 
 ## Deploy dengan Docker (VPS)
 
@@ -104,6 +104,10 @@ container dijalankan.
 | `TRUST_PROXY` | tidak | Bawaan image `1` (satu proxy di depan). Jika ada dua lapis (misalnya Cloudflare lalu Caddy), isi `2`. |
 | `PORT` | tidak | Bawaan `3000`. |
 | `RUN_DB_SETUP` | tidak | Bawaan `true`: tiap container start, `scripts/db-setup.js` membuat tabel jika belum ada (aman diulang). Isi `false` untuk melewatinya. Jika `DATABASE_URL` kosong atau salah, container berhenti dengan pesan jelas. |
+| `AI_SERVICE_URL` | tidak | Alamat dasar layanan AI (tanpa `/chat`). Kosong = jawaban tiruan. |
+| `AI_SERVICE_API_KEY` | jika AI aktif | Kunci layanan AI (header `X-API-Key`). Rahasia: lewat GitHub Secrets atau `--env-file`, bukan chat. Tanpa kunci, AI tidak dipanggil. |
+| `AI_TIMEOUT_MS` | tidak | Batas tunggu jawaban AI, bawaan `15000`. Lewat batas ini dipakai jawaban tiruan. |
+| `CHAT_LOG_MESSAGES` | tidak | Bawaan `true`. Isi `false` agar teks pesan pelanggan tidak disimpan di `chat_logs`. |
 | `ORDER_RATE_LIMIT_*`, `CHAT_RATE_LIMIT_*`, `LOGIN_RATE_LIMIT_*` | tidak | Lihat `.env.example`. |
 
 ### Membangun dan menjalankan

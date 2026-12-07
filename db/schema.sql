@@ -23,3 +23,17 @@ CREATE TABLE IF NOT EXISTS admins (
   password_hash text        NOT NULL,
   created_at    timestamptz NOT NULL DEFAULT now()
 );
+
+-- Riwayat hasil layanan chat/AI. message boleh NULL (CHAT_LOG_MESSAGES=false).
+CREATE TABLE IF NOT EXISTS chat_logs (
+  id         uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+  message    text,
+  intent     text        NOT NULL,
+  confidence real        NOT NULL,
+  action     text        NOT NULL,
+  answer     text        NOT NULL,
+  source     text        NOT NULL CHECK (source IN ('ai', 'mock')),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS chat_logs_created_at_idx ON chat_logs (created_at DESC);
