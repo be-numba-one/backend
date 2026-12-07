@@ -108,6 +108,22 @@ test('same day ditolak setelah jam 13, termasuk lewat nama layanan', async () =>
   assert.equal((await call('', { method: 'POST', body: { ...order, sameDay: true } })).status, 201);
 });
 
+test('same day lewat API: 07.59 ditolak, 08.00 dan 13.00 diterima, 13.01 ditolak', async () => {
+  const cases = [
+    ['07:59:00', 422],
+    ['08:00:00', 201],
+    ['13:00:00', 201],
+    ['13:01:00', 422],
+  ];
+  for (const [time, expectedStatus] of cases) {
+    clock = new Date(`2026-12-04T${time}+07:00`);
+    const res = await call('', { method: 'POST', body: { ...order, service: 'Cuci setrika kiloan same day' } });
+    assert.equal(res.status, expectedStatus, time);
+    if (expectedStatus === 422) assert.equal(res.error.code, 'SAME_DAY_CLOSED', time);
+  }
+  clock = new Date('2026-12-04T09:00:00+07:00');
+});
+
 test('same day ditolak pada hari Minggu, pesanan biasa tetap diterima', async () => {
   const sunday = new Date('2026-12-06T09:00:00+07:00');
   const saturday = new Date('2026-12-05T09:00:00+07:00');
