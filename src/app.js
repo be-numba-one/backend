@@ -2,6 +2,7 @@ import cors from 'cors';
 import express from 'express';
 
 import { mockChat } from './chat/mockChat.js';
+import { securityHeaders } from './middleware/securityHeaders.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createChatRouter } from './routes/chat.js';
 import healthRouter from './routes/health.js';
@@ -51,6 +52,8 @@ export function createApp({
 
   // Bawaan 0 (abaikan X-Forwarded-For saat lokal); setel TRUST_PROXY=1 di balik reverse proxy produksi.
   app.set('trust proxy', resolveTrustProxy(trustProxy));
+  app.disable('x-powered-by');
+  app.use(securityHeaders);
 
   // Hanya frontend kita yang boleh membaca respons API dari browser.
   app.use(cors({ origin: FRONTEND_ORIGIN }));
