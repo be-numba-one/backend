@@ -2,13 +2,13 @@ import cors from 'cors';
 import express from 'express';
 
 import { mockChat } from './chat/mockChat.js';
+import { parseAllowedOrigins } from './middleware/allowedOrigins.js';
 import { securityHeaders } from './middleware/securityHeaders.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createChatRouter } from './routes/chat.js';
 import healthRouter from './routes/health.js';
 import { createOrdersRouter } from './routes/orders.js';
 
-const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173';
 
 export function resolveTrustProxy(explicitValue, envValue = process.env.TRUST_PROXY) {
   const raw = explicitValue !== undefined ? explicitValue : envValue;
@@ -47,6 +47,7 @@ export function createApp({
   orderRateLimit,
   chatRateLimit,
   trustProxy,
+  frontendOrigin = process.env.FRONTEND_ORIGIN,
 } = {}) {
   const app = express();
 
@@ -55,8 +56,8 @@ export function createApp({
   app.disable('x-powered-by');
   app.use(securityHeaders);
 
-  // Hanya frontend kita yang boleh membaca respons API dari browser.
-  app.use(cors({ origin: FRONTEND_ORIGIN }));
+  // Hanya frontend kita yang boleh membaca respons API dari browser (satu atau beberapa alamat).
+  app.use(cors({ origin: parseAllowedOrigins(frontendOrigin) }));
   app.use(express.json({ limit: '100kb' }));
 
   app.use(healthRouter);
