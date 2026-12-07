@@ -41,9 +41,10 @@ npm test
 src/app.js       konfigurasi Express, CORS, penanganan error
 src/server.js    menyalakan server
 src/routes/      satu file per kelompok endpoint
-src/auth/        hashing bcrypt, JWT, dan query akun admin
+src/auth/        hashing bcrypt, JWT, skema login (Zod), dan query akun admin
 src/middleware/  middleware proteksi endpoint admin (JWT) dan rate limit (login, pesanan, chat)
-src/orders/      aturan pesanan dan query SQL
+src/orders/      skema pesanan (Zod), aturan jam same day, dan query SQL
+src/validation/  jembatan Zod ke kontrak error API (`{ value }` atau `{ errors }`)
 src/db/          koneksi database
 src/chat/        jawaban chat tiruan (belum memakai model AI)
 scripts/         skrip setup database dan seed akun admin
