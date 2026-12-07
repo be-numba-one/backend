@@ -79,7 +79,7 @@ frontend persis: `https://nama-situs.netlify.app` (tanpa garis miring di akhir, 
 | Variabel | Diisi oleh | Keterangan |
 | --- | --- | --- |
 | `DATABASE_URL` | Anda, di dashboard | Connection string Neon (pooled). Rahasia. |
-| `FRONTEND_ORIGIN` | Anda, di dashboard | Alamat frontend persis. Hanya satu alamat. |
+| `FRONTEND_ORIGIN` | Anda, di dashboard | Alamat frontend persis. Boleh beberapa, dipisah koma. |
 | `JWT_SECRET` | Render (acak) | Mengganti nilainya mengeluarkan semua sesi admin. |
 | `TRUST_PROXY` | `render.yaml` | `1` di balik proxy Render. |
 | `NODE_VERSION` | `render.yaml` | `22`. |
@@ -100,7 +100,7 @@ container dijalankan.
 | --- | --- | --- |
 | `DATABASE_URL` | ya | Connection string Neon (pooled). Rahasia. |
 | `JWT_SECRET` | ya | Acak, minimal 32 karakter. Rahasia. Mengganti nilainya mengeluarkan semua sesi admin. |
-| `FRONTEND_ORIGIN` | ya | Alamat frontend persis, misalnya `https://cinta-laundry.netlify.app` (tanpa garis miring di akhir). |
+| `FRONTEND_ORIGIN` | ya | Alamat frontend persis, misalnya `https://cinta-laundry.netlify.app`. Boleh beberapa, dipisah koma (misalnya domain utama dan cadangan). Hanya alamat yang terdaftar yang boleh membaca API dari peramban. |
 | `TRUST_PROXY` | tidak | Bawaan image `1` (satu proxy di depan). Jika ada dua lapis (misalnya Cloudflare lalu Caddy), isi `2`. |
 | `PORT` | tidak | Bawaan `3000`. |
 | `RUN_DB_SETUP` | tidak | Bawaan `true`: tiap container start, `scripts/db-setup.js` membuat tabel jika belum ada (aman diulang). Isi `false` untuk melewatinya. Jika `DATABASE_URL` kosong atau salah, container berhenti dengan pesan jelas. |
