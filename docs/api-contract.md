@@ -26,7 +26,7 @@ Gagal:
 | POST | `/api/v1/orders` | publik | sudah ada |
 | GET | `/api/v1/orders` | admin | sudah ada |
 | PATCH | `/api/v1/orders/:id/status` | admin | sudah ada |
-| POST | `/api/v1/chat` | publik | tiruan |
+| POST | `/api/v1/chat` | publik | sudah ada (tiruan jika `AI_SERVICE_URL` kosong) |
 
 ## Autentikasi Admin
 
@@ -164,6 +164,18 @@ Perlu disepakati:
 - Bawaan **30 permintaan per 15 menit** untuk tiap alamat IP; lebih dari itu dibalas
   `429 TOO_MANY_REQUESTS`. Diatur dengan `CHAT_RATE_LIMIT_MAX` dan
   `CHAT_RATE_LIMIT_WINDOW_MS`.
-- Jika layanan AI mati, balasannya `503` dengan `error.code` `AI_UNAVAILABLE`.
-- Saat ini jawabannya **tiruan** (pencocokan kata kunci, `confidence` selalu 0.5).
+- Jika layanan AI mati, lambat (melewati `AI_TIMEOUT_MS`), menolak kunci, atau membalas
+  format yang tidak sesuai, balasannya `503` dengan `error.code` `AI_UNAVAILABLE`. Backend
+  tidak mengarang jawaban pengganti.
+- **Sumber jawaban**: jika `AI_SERVICE_URL` diisi, pesan diteruskan ke `POST {AI_SERVICE_URL}/chat`
+  dengan header `X-API-Key` dan body `{"message": "..."}`. Jika kosong, jawabannya **tiruan**
+  (pencocokan kata kunci, `confidence` selalu 0.5), hanya untuk pengembangan lokal.
+- Hasil dari layanan AI divalidasi sebelum diteruskan: `answer` wajib teks tidak kosong
+  (dipotong 2000 karakter), `intent` wajib teks, `confidence` wajib angka (dijepit ke 0 sampai 1),
+  dan `action` di luar tiga nilai di atas diubah menjadi `escalate_admin`.
+- **Riwayat**: setiap jawaban yang berhasil dicatat di tabel `chat_logs` (`message`, `intent`,
+  `confidence`, `action`, `answer`, `source` = `ai` atau `mock`, `created_at`). Gagal mencatat
+  tidak menggagalkan jawaban ke pelanggan. Isi `CHAT_LOG_MESSAGES=false` agar teks pesan
+  pelanggan tidak disimpan (kolom `message` menjadi `NULL`); hasil klasifikasinya tetap tercatat.
+  Pesan dan kunci tidak pernah ditulis ke log server.
 - Frontend tidak memanggil layanan AI secara langsung.

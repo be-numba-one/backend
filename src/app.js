@@ -40,6 +40,9 @@ export function createApp({
   jwtSecret,
   now = () => new Date(),
   chat = mockChat,
+  chatLogs = null,
+  chatSource = 'mock',
+  logChatMessages = true,
   loginRateLimit,
   orderRateLimit,
   chatRateLimit,
@@ -58,7 +61,7 @@ export function createApp({
   app.use('/api/v1/auth', createAuthRouter({ admins, jwtSecret, loginRateLimit }));
   app.use('/api/v1/orders', createOrdersRouter({ orders, jwtSecret, now, orderRateLimit }));
 
-  app.use('/api/v1/chat', createChatRouter({ chat, chatRateLimit }));
+  app.use('/api/v1/chat', createChatRouter({ chat, chatLogs, chatSource, logMessages: logChatMessages, chatRateLimit }));
 
   // Tidak ada route yang cocok.
   app.use((req, res) => {

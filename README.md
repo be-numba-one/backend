@@ -45,7 +45,7 @@ src/auth/        hashing bcrypt, JWT, dan query akun admin
 src/middleware/  middleware proteksi endpoint admin (JWT) dan rate limit (login, pesanan, chat)
 src/orders/      aturan pesanan dan query SQL
 src/db/          koneksi database
-src/chat/        jawaban chat tiruan (belum memakai model AI)
+src/chat/        klien layanan AI, riwayat chat (`chat_logs`), dan jawaban tiruan untuk lokal
 scripts/         skrip setup database dan seed akun admin
 db/schema.sql    struktur tabel
 tests/           tes otomatis

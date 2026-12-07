@@ -104,6 +104,10 @@ container dijalankan.
 | `TRUST_PROXY` | tidak | Bawaan image `1` (satu proxy di depan). Jika ada dua lapis (misalnya Cloudflare lalu Caddy), isi `2`. |
 | `PORT` | tidak | Bawaan `3000`. |
 | `RUN_DB_SETUP` | tidak | Bawaan `true`: tiap container start, `scripts/db-setup.js` membuat tabel jika belum ada (aman diulang). Isi `false` untuk melewatinya. Jika `DATABASE_URL` kosong atau salah, container berhenti dengan pesan jelas. |
+| `AI_SERVICE_URL` | tidak | Alamat dasar layanan AI (tanpa `/chat`). Kosong = jawaban tiruan; di produksi isi. |
+| `AI_SERVICE_API_KEY` | jika AI aktif | Kunci layanan AI (header `X-API-Key`). Rahasia: lewat GitHub Secrets atau `--env-file`, bukan chat. |
+| `AI_TIMEOUT_MS` | tidak | Batas tunggu jawaban AI, bawaan `25000`. |
+| `CHAT_LOG_MESSAGES` | tidak | Bawaan `true`. Isi `false` agar teks pesan pelanggan tidak disimpan di `chat_logs`. |
 | `ORDER_RATE_LIMIT_*`, `CHAT_RATE_LIMIT_*`, `LOGIN_RATE_LIMIT_*` | tidak | Lihat `.env.example`. |
 
 ### Membangun dan menjalankan
@@ -176,4 +180,5 @@ memori, jadi kembali nol setiap container dimulai ulang.
 | `429` di login | Terlalu banyak percobaan gagal; tunggu 15 menit. |
 | Semua orang tampak satu IP (rate limit cepat habis) | `TRUST_PROXY` lebih kecil dari jumlah proxy di depan server (Render dan satu proxy: `1`). |
 | Container langsung berhenti saat start (Docker) | `DATABASE_URL` kosong atau salah dan `RUN_DB_SETUP=true`; lihat `docker logs`. |
+| Chat selalu "sedang gangguan" (503) | `AI_SERVICE_URL` salah, kunci ditolak (cek log: "membalas status 401"), atau layanan AI mati/lambat. Backend tidak mengarang jawaban. |
 | Frontend gagal memanggil API, konsol browser menyebut *mixed content* atau CORS | Backend belum HTTPS, atau `FRONTEND_ORIGIN` tidak sama persis dengan alamat frontend. |

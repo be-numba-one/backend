@@ -4,7 +4,8 @@ import { createChatRateLimiter } from '../middleware/rateLimit.js';
 
 const MAX_LENGTH = 500;
 
-export function createChatRouter({ chat, chatRateLimit }) {
+// chatLogs opsional (null saat tanpa database). logMessages=false menyimpan hasil tanpa teks pesan.
+export function createChatRouter({ chat, chatLogs = null, chatSource = 'mock', logMessages = true, chatRateLimit }) {
   const router = Router();
   const chatLimiter = createChatRateLimiter(chatRateLimit);
 
@@ -18,7 +19,9 @@ export function createChatRouter({ chat, chatRateLimit }) {
     }
 
     try {
-      res.json({ success: true, data: await chat(message) });
+      const result = await chat(message);
+      await recordChat(chatLogs, { ...result, message: logMessages ? message : null, source: chatSource });
+      res.json({ success: true, data: result });
     } catch (error) {
       // Isi pesan pelanggan sengaja tidak ikut dicatat.
       console.error('Layanan chat gagal:', error.message);
@@ -30,4 +33,14 @@ export function createChatRouter({ chat, chatRateLimit }) {
   });
 
   return router;
+}
+
+// Gagal menyimpan riwayat tidak boleh menggagalkan jawaban untuk pelanggan.
+async function recordChat(chatLogs, entry) {
+  if (!chatLogs) return;
+  try {
+    await chatLogs.record(entry);
+  } catch (error) {
+    console.error('Riwayat chat gagal disimpan:', error.message);
+  }
 }
