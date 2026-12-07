@@ -30,6 +30,25 @@ test('komplain diteruskan ke admin', async () => {
   assert.equal(res.data.action, 'escalate_admin');
 });
 
+test('jawaban tiruan pantas dibaca pelanggan: tanpa teks dummy dan tanpa mengarang fakta', async () => {
+  const cases = [
+    ['halo', 'sapaan_umum', 'answer'],
+    ['saya mau pesan jemput', 'pemesanan', 'open_order_form'],
+    ['berapa harga cuci kiloan?', 'harga', 'escalate_admin'],
+    ['jam buka kapan?', 'jam_operasional', 'escalate_admin'],
+    ['lokasinya di mana?', 'lokasi', 'escalate_admin'],
+    ['status pesanan saya', 'status_pesanan', 'escalate_admin'],
+    ['apakah bisa cuci karpet', 'layanan', 'escalate_admin'],
+  ];
+  for (const [message, intent, action] of cases) {
+    const res = await send({ message });
+    assert.equal(res.data.intent, intent, message);
+    assert.equal(res.data.action, action, message);
+    assert.doesNotMatch(res.data.answer, /dummy/i, message);
+    assert.ok(res.data.answer.length > 10, message);
+  }
+});
+
 test('pesan kosong, bukan teks, atau terlalu panjang ditolak', async () => {
   for (const message of ['   ', 123, 'a'.repeat(501)]) {
     assert.equal((await send({ message })).status, 400);
