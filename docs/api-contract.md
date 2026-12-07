@@ -152,7 +152,7 @@ Perlu disepakati:
     "intent": "layanan",
     "confidence": 0.91,
     "action": "escalate_admin",
-    "answer": "(jawaban dummy)"
+    "answer": "Maaf, asisten otomatis kami sedang tidak bisa menjawab ini. Silakan hubungi admin Cinta Laundry."
   }
 }
 ```
@@ -168,7 +168,9 @@ Perlu disepakati:
   `POST {AI_SERVICE_URL}/chat` (header `X-API-Key`). Jika AI gagal (mati, lambat melewati
   `AI_TIMEOUT_MS`, menolak kunci, atau format salah), backend memakai jawaban **tiruan**
   (pencocokan kata kunci, `confidence` 0.5) dan tetap membalas `200`. Jika AI tidak dikonfigurasi,
-  jawabannya selalu tiruan. `503 AI_UNAVAILABLE` hanya muncul bila fungsi chat itu sendiri error.
+  jawabannya selalu tiruan. Tiruan hanya menangani sapaan (`answer`) dan pemesanan
+  (`open_order_form`); selebihnya `escalate_admin` dengan pesan sopan, karena tiruan tidak tahu
+  harga, jam buka, atau lokasi dan tidak boleh mengarangnya. `503 AI_UNAVAILABLE` hanya muncul bila fungsi chat itu sendiri error.
 - Hasil dari AI dirapikan: `confidence` dijepit ke 0 sampai 1, `action` di luar tiga nilai di atas
   menjadi `escalate_admin`.
 - **Riwayat**: setiap jawaban dicatat di tabel `chat_logs` (`message`, `intent`, `confidence`,
