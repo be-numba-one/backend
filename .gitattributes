@@ -1,0 +1,3 @@
+# Skrip shell harus selalu LF agar shebang tidak rusak di Windows.
+*.sh text eol=lf
+Dockerfile text eol=lf
