@@ -37,7 +37,7 @@ sebelum menyalakan server.
 npm test
 ```
 
-Tabel kasus uji (71 kasus) ada di [docs/kasus-uji.md](docs/kasus-uji.md). Uji end-to-end di peramban ada di repo frontend (folder `e2e`).
+Tabel kasus uji (72 kasus) ada di [docs/kasus-uji.md](docs/kasus-uji.md). Uji end-to-end di peramban ada di repo frontend (folder `e2e`).
 
 Variabel lingkungan dijelaskan di `.env.example` dan [docs/deploy.md](docs/deploy.md). Jangan commit `.env`.
 
