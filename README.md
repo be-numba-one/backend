@@ -26,7 +26,7 @@ Selain login admin, `POST /api/v1/orders` dan `POST /api/v1/chat` juga dibatasi 
 
 Periksa `http://localhost:3000/health`.
 
-Panduan deploy (Docker di VPS, atau Render) dan Neon ada di [docs/deploy.md](docs/deploy.md). `Dockerfile` ada di akar repo.
+Panduan deploy (Docker di VPS) dan Neon ada di [docs/deploy.md](docs/deploy.md). `Dockerfile` ada di akar repo.
 
 Jika `db/schema.sql` berubah setelah `git pull`, jalankan lagi `npm run db:setup`
 sebelum menyalakan server.
