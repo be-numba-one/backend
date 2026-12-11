@@ -1,35 +1,37 @@
 # Deploy backend
 
-Backend bisa dijalankan dengan dua cara. Keduanya memakai **Neon** (PostgreSQL) sebagai
-database dan **Netlify** untuk frontend (panduannya ada di README repo `frontend`).
+Backend berjalan sebagai container Docker di VPS, memakai **Neon** (PostgreSQL) sebagai
+database. Frontend dilayani dari VPS yang sama (panduannya ada di README repo `frontend`).
 
-- **Docker di VPS**: lihat bagian [Deploy dengan Docker (VPS)](#deploy-dengan-docker-vps).
-- **Render** (web service gratis): bagian-bagian di bawahnya.
+Per 11 Desember 2026 produksi berada di VPS tim. Render, Netlify, dan server lama
+(`server-337`, hostname `labpsiug.my.id`) tidak dipakai lagi.
 
-Langkah Neon (bagian 1) dan akun admin (bagian 2) berlaku untuk keduanya.
+## Produksi saat ini
 
-## Yang perlu diketahui dulu (khusus Render)
+| Bagian | Alamat / nilai |
+| --- | --- |
+| Frontend | `https://cinta.zuxler.my.id` |
+| Backend | `https://backend-cinta.zuxler.my.id` (`/health` untuk cek) |
+| Database | Neon, *branch* `production` |
+| `FRONTEND_ORIGIN` | `https://cinta.zuxler.my.id`. Hanya alamat ini yang boleh membaca API dari peramban; asal lain ditolak CORS. |
+| Proxy di depan | Cloudflare lalu Caddy (dua lapis), jadi `TRUST_PROXY` harus `2`. |
+| Header keamanan | Backend mengirim sendiri (`default-src 'none'`, `nosniff`, `X-Frame-Options: DENY`, `no-store`). Frontend dipasang di Caddy, lihat README repo `frontend`. |
 
-- Web service gratis Render **tidur setelah 15 menit tanpa lalu lintas**. Permintaan
-  pertama setelah itu menunggu sekitar satu menit sampai server menyala lagi. Frontend
-  sudah memanggil `/health` saat dibuka agar server bangun lebih awal. Sebelum demo
-  atau uji bersama PIC, buka `<alamat-backend>/health` satu sampai dua menit sebelumnya.
-- Jangan memasang layanan ping otomatis untuk menahan server tetap menyala. Staf Render
-  menyebut itu penyalahgunaan paket gratis. Jika perlu selalu menyala saat pekan demo,
-  naikkan paketnya ke Starter (USD 7 per bulan) hanya untuk pekan itu.
-- Penghitung rate limit ada di memori, jadi kembali nol saat server tidur atau restart.
+Rincian server (runtime container, jalur berkas, konfigurasi Caddy) dikelola oleh
+pemegang server. Jangan menaruh nilai rahasia di repo ini.
 
-## Urutan langkah
+## Urutan langkah (deploy dari nol)
 
 Ada saling bergantung: backend perlu alamat frontend (CORS), frontend perlu alamat
 backend. Urutannya:
 
 1. **Neon**: siapkan database dan ambil *connection string* (versi *pooled*).
 2. **Admin**: buat akun admin untuk database itu (dari laptop).
-3. **Render**: buat backend lewat Blueprint, isi `DATABASE_URL`, dan `FRONTEND_ORIGIN`
-   sementara. Catat alamat backend.
-4. **Netlify**: deploy frontend dengan `VITE_API_URL` = alamat backend. Catat alamat frontend.
-5. **Render**: ganti `FRONTEND_ORIGIN` dengan alamat frontend. Render deploy ulang otomatis.
+3. **Backend**: jalankan container (bagian Docker di bawah), isi `DATABASE_URL`,
+   `JWT_SECRET`, dan `FRONTEND_ORIGIN`. Catat alamat backend.
+4. **Frontend**: bangun dengan `VITE_API_URL` = alamat backend. Catat alamat frontend.
+5. **Backend**: pastikan `FRONTEND_ORIGIN` sama persis dengan alamat frontend, lalu
+   mulai ulang container.
 6. **Uji**: buka frontend, kirim satu pesanan, login admin, ubah statusnya.
 
 ### 1. Neon
@@ -41,6 +43,9 @@ Pakai dua *branch* agar data uji tidak bercampur dengan data demo: `production`
 string* dengan opsi **Pooled connection**. Isinya
 berbentuk `postgresql://...-pooler...neon.tech/...?sslmode=require` dan berisi
 kata sandi database, jadi perlakukan seperti kata sandi.
+
+Tempel string apa adanya. Tanda `<` dan `>` pada contoh di dokumen mana pun hanya
+penanda tempat isian, bukan bagian dari string. Tanpa tanda kutip.
 
 ### 2. Akun admin
 
@@ -56,36 +61,8 @@ npm run db:seed-admin
 Remove-Item Env:DATABASE_URL, Env:ADMIN_USERNAME, Env:ADMIN_PASSWORD
 ```
 
+Pesan sukses: `Akun admin "admin" siap digunakan (id: ...)`. Skrip ini idempoten.
 Simpan sandi admin di pengelola sandi. Jangan kirim lewat grup.
-
-### 3. Render
-
-1. Masuk ke Render, pilih **New**, lalu **Blueprint**, hubungkan repo `be-numba-one/backend`.
-2. Render membaca `render.yaml` dan menanyakan nilai untuk dua variabel:
-   - `DATABASE_URL`: tempel *connection string* dari langkah 1.
-   - `FRONTEND_ORIGIN`: untuk sementara isi `http://localhost:5173`.
-3. `JWT_SECRET` dibuat acak oleh Render, tidak perlu diisi.
-4. Tunggu build selesai. Buka `https://<nama-layanan>.onrender.com/health`. Hasil
-   yang benar: `{"success":true,"data":{"status":"ok"}}`.
-
-### 5. Setelah frontend punya alamat
-
-Di dashboard Render, buka layanan, **Environment**, ubah `FRONTEND_ORIGIN` menjadi alamat
-frontend persis: `https://nama-situs.netlify.app` (tanpa garis miring di akhir, memakai
-`https`). Simpan. Render menerapkan ulang secara otomatis.
-
-## Variabel environment
-
-| Variabel | Diisi oleh | Keterangan |
-| --- | --- | --- |
-| `DATABASE_URL` | Anda, di dashboard | Connection string Neon (pooled). Rahasia. |
-| `FRONTEND_ORIGIN` | Anda, di dashboard | Alamat frontend persis. Boleh beberapa, dipisah koma. |
-| `JWT_SECRET` | Render (acak) | Mengganti nilainya mengeluarkan semua sesi admin. |
-| `TRUST_PROXY` | `render.yaml` | `1` di balik proxy Render. |
-| `NODE_VERSION` | `render.yaml` | `22`. |
-| `ORDER_RATE_LIMIT_*`, `CHAT_RATE_LIMIT_*`, `LOGIN_RATE_LIMIT_*` | Opsional | Lihat `.env.example`. |
-
-`AI_SERVICE_URL` dan `AI_SERVICE_API_KEY` mengaktifkan layanan AI (lihat tabel Docker di bawah); tanpa keduanya chat memakai jawaban tiruan.
 
 ## Deploy dengan Docker (VPS)
 
@@ -100,13 +77,13 @@ container dijalankan.
 | --- | --- | --- |
 | `DATABASE_URL` | ya | Connection string Neon (pooled). Rahasia. |
 | `JWT_SECRET` | ya | Acak, minimal 32 karakter. Rahasia. Mengganti nilainya mengeluarkan semua sesi admin. |
-| `FRONTEND_ORIGIN` | ya | Alamat frontend persis, misalnya `https://cinta-laundry.netlify.app`. Boleh beberapa, dipisah koma (misalnya domain utama dan cadangan). Hanya alamat yang terdaftar yang boleh membaca API dari peramban. |
-| `TRUST_PROXY` | tidak | Bawaan image `1` (satu proxy di depan). Jika ada dua lapis (misalnya Cloudflare lalu Caddy), isi `2`. |
+| `FRONTEND_ORIGIN` | ya | Alamat frontend persis, misalnya `https://cinta.zuxler.my.id` (tanpa garis miring di akhir, memakai `https`). Boleh beberapa, dipisah koma tanpa spasi. Hanya alamat yang terdaftar yang boleh membaca API dari peramban. |
+| `TRUST_PROXY` | tidak | Bawaan image `1` (satu proxy di depan). Jika ada dua lapis (Cloudflare lalu Caddy), isi `2`. |
 | `PORT` | tidak | Bawaan `3000`. |
 | `RUN_DB_SETUP` | tidak | Bawaan `true`: tiap container start, `scripts/db-setup.js` membuat tabel jika belum ada (aman diulang). Isi `false` untuk melewatinya. Jika `DATABASE_URL` kosong atau salah, container berhenti dengan pesan jelas. |
 | `AI_SERVICE_URL` | tidak | Alamat dasar layanan AI (tanpa `/chat`). Kosong = jawaban tiruan. |
-| `AI_SERVICE_API_KEY` | jika AI aktif | Kunci layanan AI (header `X-API-Key`). Rahasia: lewat GitHub Secrets atau `--env-file`, bukan chat. Tanpa kunci, AI tidak dipanggil. |
-| `AI_TIMEOUT_MS` | tidak | Batas tunggu jawaban AI, bawaan `15000`. Lewat batas ini dipakai jawaban tiruan. |
+| `AI_SERVICE_API_KEY` | jika AI aktif | Kunci layanan AI (header `X-API-Key`). Rahasia: lewat GitHub Secrets atau `--env-file`, bukan chat. Tanpa kunci, AI tidak dipanggil. Kunci harus sama dengan yang dipasang di layanan AI. |
+| `AI_TIMEOUT_MS` | tidak | Batas tunggu jawaban AI, bawaan `15000`. Lewat batas ini dipakai jawaban tiruan, jadi pelanggan menunggu selama itu bila AI tidak terjangkau. |
 | `CHAT_LOG_MESSAGES` | tidak | Bawaan `true`. Isi `false` agar teks pesan pelanggan tidak disimpan di `chat_logs`. |
 | `ORDER_RATE_LIMIT_*`, `CHAT_RATE_LIMIT_*`, `LOGIN_RATE_LIMIT_*` | tidak | Lihat `.env.example`. |
 
@@ -122,16 +99,22 @@ docker run -d --name cinta-laundry-backend --restart unless-stopped \
   cinta-laundry-backend
 ```
 
-Isi berkas env berformat `KEY=nilai`, satu per baris, **tanpa tanda kutip** (Docker tidak
-membuangnya, jadi tanda kutip ikut menjadi bagian nilai).
+Isi berkas env berformat `KEY=nilai`, satu per baris, **tanpa tanda kutip dan tanpa
+spasi di ujung baris** (Docker tidak membuang kutip, jadi kutip ikut menjadi bagian
+nilai).
 
 Port hanya dibuka ke `127.0.0.1`; yang menghadap internet adalah reverse proxy.
 Cek: `docker ps` harus menampilkan `(healthy)`, dan `curl http://127.0.0.1:3000/health`
 membalas `{"success":true,"data":{"status":"ok"}}`.
 
+`/health` hanya membuktikan aplikasinya hidup, bukan databasenya. Untuk menguji koneksi
+database dari luar, kirim login dengan kredensial palsu yang jelas: **401** berarti
+database terhubung, **500** berarti tidak (biasanya `DATABASE_URL` salah atau sandinya
+sudah diganti).
+
 ### HTTPS wajib
 
-Frontend di Netlify memakai `https://`. Browser memblokir halaman HTTPS yang memanggil
+Frontend memakai `https://`. Browser memblokir halaman HTTPS yang memanggil
 API `http://` (*mixed content*), jadi backend harus punya alamat HTTPS sendiri
 (domain atau subdomain, bukan IP polos). Contoh dengan Caddy, yang mengurus sertifikat
 otomatis:
@@ -148,9 +131,14 @@ Alamat itulah yang diisikan sebagai `VITE_API_URL` di frontend.
 
 - Nilai `DATABASE_URL` dan `JWT_SECRET` dimasukkan sekali oleh pemilik repo ke
   **GitHub Secrets** (Settings, Secrets and variables, Actions), lalu workflow menulisnya
-  ke berkas di server. Jangan kirim lewat chat atau grup, dan jangan di-*commit*.
+  ke berkas di server. Jangan kirim lewat chat atau grup, jangan di-*commit*, dan jangan
+  muncul di tangkapan layar.
 - Siapa pun yang boleh mengubah workflow secara teknis bisa membaca rahasia itu. Karena
   itu pakai peran database khusus aplikasi di Neon, bukan peran pemilik.
+- Bila kata sandi database diganti di Neon, **perbarui `DATABASE_URL` di server lebih
+  dulu** (atau buat peran baru, pindahkan server, uji, baru matikan yang lama). Server
+  yang masih membawa sandi lama tetap menyala tetapi semua yang butuh database gagal
+  dengan `500`.
 
 ### Akun admin
 
@@ -170,20 +158,26 @@ Tarik atau bangun image baru, hentikan dan hapus container lama, lalu jalankan l
 dengan perintah yang sama. Tabel disiapkan otomatis saat start. Rate limit disimpan di
 memori, jadi kembali nol setiap container dimulai ulang.
 
-### server-337 (Quadlet rootless)
+GitHub Actions (`.github/workflows/ci.yml`) menjalankan tes dan build image pada setiap
+push/PR, serta menerbitkan image ke GHCR saat `main` diperbarui. Untuk VPS publik, image
+GHCR dapat dipakai langsung dengan perintah Docker di atas.
 
-Deploy pertama dilakukan di server-337 (tailnet lab, tidak bisa dijangkau runner GitHub) memakai pola yang sama dengan AI service: image dibangun di server dari source hasil `rsync` (exclude `.env`, `node_modules`, `.git`), lalu unit Quadlet `deploy/cinta-laundry-backend.container` menjalankannya sebagai container rootless. Publish port hanya loopback dan IP Tailscale (`127.0.0.1:3123` dan `100.106.12.0:3123` ke port internal 3000). Berkas env server berada di `~/cinta-laundry-backend/.env` (`chmod 600`) dengan nilai produksi: `FRONTEND_ORIGIN=https://cinta.labpsiug.my.id`, `TRUST_PROXY=2` (Cloudflare Tunnel lalu Caddy), dan `AI_SERVICE_URL=http://100.106.12.0:3122` (AI service di host yang sama; AI chat terpasang dengan fallback ke jawaban tiruan bila AI gagal). Di depan container ada Caddy loopback `:4181` (hostname `backend-cinta.labpsiug.my.id`) dan Cloudflare Tunnel.
+### Podman + Quadlet (opsional)
 
-GitHub Actions (`.github/workflows/ci.yml`) menjalankan tes dan build image pada setiap push/PR, serta menerbitkan image ke GHCR saat `main` diperbarui. Deploy ke server-337 tetap manual dari server: `rsync` source, `podman build --format docker -t localhost/cinta-laundry-backend:latest .`, lalu `systemctl --user restart cinta-laundry-backend.service`. Untuk VPS publik, image GHCR dapat dipakai langsung dengan perintah Docker pada bagian sebelumnya.
+`deploy/cinta-laundry-backend.container` adalah unit Quadlet rootless contoh dari server
+lama. Nilai `PublishPort` dan `EnvironmentFile` di dalamnya milik server itu (termasuk
+alamat Tailscale), jadi sesuaikan sebelum dipakai di server lain.
 
 ## Jika bermasalah
 
 | Gejala | Penyebab umum |
 | --- | --- |
 | Build gagal di `db:setup` | `DATABASE_URL` salah atau tidak diisi. |
-| Frontend: "Tidak bisa terhubung ke server" | Server baru bangun (tunggu satu menit), `VITE_API_URL` salah, atau `FRONTEND_ORIGIN` tidak sama persis dengan alamat frontend. |
-| Login admin selalu gagal | Akun admin belum dibuat di database yang sama dengan `DATABASE_URL`. |
+| Frontend: "Tidak bisa terhubung ke server" | Server mati atau sedang dimulai ulang (proxy membalas halaman error, bukan JSON), `VITE_API_URL` salah, atau `FRONTEND_ORIGIN` tidak sama persis dengan alamat frontend. |
+| Login atau pesanan membalas `500` padahal `/health` baik | Server tidak bisa memakai database: `DATABASE_URL` salah, memakai *branch* lain, atau sandi lama masih terpasang. Lihat log container. |
+| Login admin selalu gagal (`401`) | Akun admin belum dibuat di database yang sama dengan `DATABASE_URL`. |
 | `429` di login | Terlalu banyak percobaan gagal; tunggu 15 menit. |
-| Semua orang tampak satu IP (rate limit cepat habis) | `TRUST_PROXY` lebih kecil dari jumlah proxy di depan server (Render dan satu proxy: `1`). |
+| Semua orang tampak satu IP (rate limit cepat habis) | `TRUST_PROXY` lebih kecil dari jumlah proxy di depan server (Cloudflare lalu Caddy: `2`). |
+| Chat selalu menjawab "asisten otomatis sedang tidak bisa menjawab" dan lambat | Layanan AI tidak terjangkau dari backend: periksa `AI_SERVICE_URL`, kunci `AI_SERVICE_API_KEY`, dan apakah container AI berjalan. |
 | Container langsung berhenti saat start (Docker) | `DATABASE_URL` kosong atau salah dan `RUN_DB_SETUP=true`; lihat `docker logs`. |
 | Frontend gagal memanggil API, konsol browser menyebut *mixed content* atau CORS | Backend belum HTTPS, atau `FRONTEND_ORIGIN` tidak sama persis dengan alamat frontend. |
